@@ -7,7 +7,6 @@
   --paper: light-dark(#fff, #152123);
   --raised: light-dark(#edf5ef, #1c2c2c);
   --accent: light-dark(#23624f, #a6ffd8);
-  --brand-fill: #a6ffd8;
   --selected: light-dark(#eaf6ee, #1d322b);
   --selected-line: light-dark(#afcbbb, #476c5e);
   --badge-bg: light-dark(#d8ecde, #2a493e);
@@ -48,10 +47,6 @@ h1, h2, h3, p { margin: 0; }
 .brand { display: inline-flex; align-items: center; gap: 10px; font-size: 1.22rem; font-weight: 800; letter-spacing: -.05em; white-space: nowrap; }
 .topbar .brand { grid-area: brand; justify-self: start; }
 .brand-light { font-weight: 550; }
-.brand-mark { width: 32px; height: 32px; background: var(--brand-fill); border-radius: 9px; display: inline-flex; align-items: flex-end; justify-content: center; gap: 3px; padding-bottom: 7px; }
-.brand-mark i { width: 3px; height: 6px; border-radius: 1px; background: #16352a; }
-.brand-mark i:nth-child(2) { height: 11px; }
-.brand-mark i:nth-child(3) { height: 17px; }
 .brand-mark { flex-shrink: 0; }
 nav { display: flex; gap: 8px; align-items: center; font-size: .875rem; font-weight: 650; }
 .topbar nav { grid-area: navigation; }
@@ -193,7 +188,7 @@ tbody tr.group-start th, tbody tr.group-start td { border-top: 2px solid var(--l
   .shell { width: calc(100% - 26px); }
   .topbar-inner { gap: 3px 6px; }
   .brand { gap: 6px; font-size: 1.07rem; }
-  .brand-mark { width: 28px; height: 28px; padding-bottom: 5px; }
+  .brand-mark { width: 28px; height: 28px; }
   nav { gap: 0; }
   nav a { padding: 8px 7px; font-size: .8125rem; }
   .workspace { margin-top: 17px; }
