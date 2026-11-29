@@ -39,7 +39,6 @@ window.StickerLanguage = (() => {
     "超过一份租约时按相同参数续租。完整租约结算退车费、超里程费与预估磨损费。在租约中途结束时，提前解约结清额应包含剩余合同义务和所有退车相关费用，但应扣除已经计入的当期及之前付款。": "If the comparison spans more than one lease, the model renews on the same terms. Completed leases include the disposition fee and any excess-mileage or wear charges. An early termination payoff should include remaining contract obligations and all return costs, less payments already included through the current period.",
     "税费与里程": "Taxes, fees, and mileage",
     "税费以你填入的报价和税率为准。租赁可按月租计税、在签约时预缴，或手填每份租约的全部税额。若购车税基不同，可用有效税率（实际税额 ÷ 成交价）使模型匹配报价。首年注册费若已包含在年度注册支出中，购车杂费请填扣除该费用的金额。": "Taxes and fees use your quotes and rates. Lease tax can be paid monthly, prepaid at signing, or entered as a fixed total per lease. If the purchase-tax base differs, enter an effective rate equal to the quoted tax divided by the agreed price. If first-year registration is already included in annual registration, exclude it from the one-time purchase fees.",
-    "USD · 英里 / 加仑": "USD · miles / gallons",
     "车辆与使用": "Vehicle and usage",
     "购车成交价": "Purchase price",
     "期末卖车价": "Resale value at end",
@@ -173,16 +172,8 @@ window.StickerLanguage = (() => {
     "深色模式": "Dark mode",
     "切换到浅色模式": "Switch to light mode",
     "切换到深色模式": "Switch to dark mode",
-    "隐私设置": "Privacy choices",
-    "关闭隐私设置": "Close privacy choices",
-    "测算参数与显示偏好保存在此浏览器。": "Your calculator inputs and display preferences are saved in this browser.",
-    "GitHub Pages 会出于安全目的记录访问者的 IP 地址。": "GitHub Pages logs visitor IP addresses for security purposes.",
-    "拒绝统计": "Decline analytics",
-    "同意统计": "Allow analytics",
-    "本站尚未启用可选访问统计。": "Optional analytics is currently off for this site.",
-    "经你同意后，本站会向 Umami 发送一次页面访问和所选界面语言。Umami 会收到处理请求所需的常规连接信息。你可随时在这里更改选择。": "If you agree, the site sends a page view and your selected display language to Umami. Umami receives the usual connection information needed to process the request. You can change your choice here at any time.",
-    "当前设置：已同意访问统计。": "Current setting: Analytics allowed.",
-    "当前设置：已拒绝访问统计。": "Current setting: Analytics declined.",
+    "隐私与数据使用": "Privacy & data use",
+    "访问统计设置": "Analytics preferences",
   });
 
   const isEnglish = () => document.documentElement.lang === "en";

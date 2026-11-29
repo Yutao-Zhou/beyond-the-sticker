@@ -364,7 +364,6 @@ function renderLanguage() {
   renderTheme();
   renderValidation();
   if (result) renderResults();
-  document.dispatchEvent(new Event("sticker:language"));
 }
 
 languageToggle.addEventListener("click", () => {

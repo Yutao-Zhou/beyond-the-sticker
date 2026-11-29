@@ -6,7 +6,6 @@
   <meta name="description" content="比较全款、贷款和租赁的真实用车成本，包含折旧、资金成本、税费、保险、保养和能源费用。" data-i18n-attr="content">
   <meta name="theme-color" id="theme-color" content="#f3f7f4">
   <title>Beyond the Sticker · Vehicle Cost Calculator</title>
-  <meta name="analytics-website-id" content="">
   <link rel="icon" href="./favicon.svg?v=cost-route" type="image/svg+xml">
   <script>
     try {
@@ -14,12 +13,12 @@
       if (mode === "light" || mode === "dark") document.documentElement.dataset.theme = mode;
     } catch {}
   </script>
-  <link rel="stylesheet" href="./style.css?v=privacy">
+  <link rel="stylesheet" href="./style.css?v=shared-analytics">
   <link rel="stylesheet" href="./route.css?v=preferences">
   <script src="./model.js?v=cost-route" defer></script>
-  <script src="./i18n.js?v=privacy" defer></script>
-  <script src="./app.js?v=privacy" defer></script>
-  <script src="./privacy.js?v=privacy" defer></script>
+  <script src="./i18n.js?v=shared-analytics" defer></script>
+  <script src="./app.js?v=shared-analytics" defer></script>
+  <script src="./privacy.js?v=shared-analytics" defer></script>
 </head>
 <body>
   <header class="topbar">
@@ -29,8 +28,8 @@
         <span class="brand-wordmark">Beyond <span class="brand-light">the</span> Sticker</span>
       </a>
       <nav aria-label="站内导航" data-i18n-attr="aria-label">
-        <a class="active-link" href="#calculator" data-i18n="成本计算器">Calculator</a>
-        <a class="help-link" href="#method" data-i18n="计算说明">Methodology</a>
+        <a class="active-link" href="#calculator" data-analytics-tab="calculator" data-i18n="成本计算器">Calculator</a>
+        <a class="help-link" href="#method" data-analytics-tab="guide" data-i18n="计算说明">Methodology</a>
       </nav>
       <div class="preferences" role="group" aria-label="显示偏好" data-i18n-attr="aria-label">
         <button type="button" class="preference-button language-toggle" id="language-toggle" aria-label="Switch to Chinese"><span lang="zh-CN">中文</span></button>
@@ -51,9 +50,9 @@
             <p class="route-scope" id="route-scope"></p>
             <h1 id="hero-title"><span data-i18n="车价只是">Sticker price</span><br> <em data-i18n="开头。">is just the start.</em></h1>
             <div class="route-methods" role="group" aria-label="选择用车方案" data-i18n-attr="aria-label">
-              <button type="button" class="route-method" data-route-method="cash" aria-pressed="false" data-i18n>全款</button>
-              <button type="button" class="route-method" data-route-method="finance" aria-pressed="false" data-i18n>贷款</button>
-              <button type="button" class="route-method" data-route-method="lease" aria-pressed="false" data-i18n>租赁</button>
+              <button type="button" class="route-method" data-route-method="cash" data-analytics-tab="compare" aria-pressed="false" data-i18n>全款</button>
+              <button type="button" class="route-method" data-route-method="finance" data-analytics-tab="compare" aria-pressed="false" data-i18n>贷款</button>
+              <button type="button" class="route-method" data-route-method="lease" data-analytics-tab="compare" aria-pressed="false" data-i18n>租赁</button>
             </div>
             <div class="route-total" id="route-total" aria-live="polite"></div>
           </div>
@@ -141,24 +140,13 @@
         </details>
       </div>
     </section>
-    <footer class="footer">
+    <footer class="footer" id="yz-site-policy">
       <span data-i18n>Beyond the Sticker · 用车总账</span>
-      <div class="footer-tools"><span data-i18n>USD · 英里 / 加仑</span><button class="privacy-link" type="button" id="privacy-link" aria-controls="privacy-panel" aria-expanded="false" data-i18n="隐私设置">Privacy choices</button></div>
+      <div class="footer-tools">
+        <a href="https://yutaozhou.com/privacy.html" data-i18n="隐私与数据使用">Privacy &amp; data use</a>
+        <a href="https://yutaozhou.com/analytics-settings.html" data-i18n="访问统计设置">Analytics preferences</a>
+      </div>
     </footer>
   </main>
-  <aside class="privacy-panel" id="privacy-panel" aria-labelledby="privacy-title" hidden>
-    <div class="privacy-heading">
-      <h2 id="privacy-title" tabindex="-1" data-i18n="隐私设置">Privacy choices</h2>
-      <button class="privacy-close" type="button" id="privacy-close" aria-label="关闭隐私设置" data-i18n-attr="aria-label">×</button>
-    </div>
-    <p id="privacy-description"></p>
-    <p data-i18n>测算参数与显示偏好保存在此浏览器。</p>
-    <p class="privacy-host" data-i18n>GitHub Pages 会出于安全目的记录访问者的 IP 地址。</p>
-    <p id="privacy-status" class="privacy-status" aria-live="polite"></p>
-    <div class="privacy-actions" id="privacy-actions" hidden>
-      <button type="button" data-analytics-choice="declined" data-i18n="拒绝统计">Decline analytics</button>
-      <button type="button" data-analytics-choice="allowed" data-i18n="同意统计">Allow analytics</button>
-    </div>
-  </aside>
 </body>
 </html>
