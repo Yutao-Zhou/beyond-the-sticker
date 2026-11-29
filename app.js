@@ -364,6 +364,7 @@ function renderLanguage() {
   renderTheme();
   renderValidation();
   if (result) renderResults();
+  document.dispatchEvent(new Event("sticker:language"));
 }
 
 languageToggle.addEventListener("click", () => {
@@ -402,7 +403,7 @@ document.querySelectorAll("[data-view]").forEach((button, _, buttons) => button.
 document.querySelector(".help-link").addEventListener("click", () => { byId("method").open = true; });
 if (window.location.hash === "#method") byId("method").open = true;
 try {
-  if (localStorage.getItem(languageKey) === "en") root.lang = "en";
+  if (localStorage.getItem(languageKey) === "zh-CN") root.lang = "zh-CN";
 } catch {}
 setInputs({ ...defaults, ...storedInputs() });
 renderLanguage();

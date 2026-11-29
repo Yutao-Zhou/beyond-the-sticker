@@ -173,6 +173,16 @@ window.StickerLanguage = (() => {
     "深色模式": "Dark mode",
     "切换到浅色模式": "Switch to light mode",
     "切换到深色模式": "Switch to dark mode",
+    "隐私设置": "Privacy choices",
+    "关闭隐私设置": "Close privacy choices",
+    "测算参数与显示偏好保存在此浏览器。": "Your calculator inputs and display preferences are saved in this browser.",
+    "GitHub Pages 会出于安全目的记录访问者的 IP 地址。": "GitHub Pages logs visitor IP addresses for security purposes.",
+    "拒绝统计": "Decline analytics",
+    "同意统计": "Allow analytics",
+    "本站尚未启用可选访问统计。": "Optional analytics is currently off for this site.",
+    "经你同意后，本站会向 Umami 发送一次页面访问和所选界面语言。Umami 会收到处理请求所需的常规连接信息。你可随时在这里更改选择。": "If you agree, the site sends a page view and your selected display language to Umami. Umami receives the usual connection information needed to process the request. You can change your choice here at any time.",
+    "当前设置：已同意访问统计。": "Current setting: Analytics allowed.",
+    "当前设置：已拒绝访问统计。": "Current setting: Analytics declined.",
   });
 
   const isEnglish = () => document.documentElement.lang === "en";
