@@ -71,3 +71,25 @@ test("electric costs and lease-specific operating expenses follow the comparison
   near(lease.breakdown.insurance, 3800);
   near(lease.breakdown.maintenance, 400);
 });
+
+test("route stages reconcile with nominal cash flow and preserve the sale credit", () => {
+  for (const scenario of calculate().scenarios) {
+    const stages = Object.values(scenario.timeline).flatMap(Object.values);
+    near(stages.reduce((total, value) => total + value, 0), scenario.nominal);
+    near(Object.values(scenario.timeline.start).reduce((total, value) => total + value, 0), scenario.upfront);
+  }
+  const [cash, finance, lease] = calculate().scenarios;
+  near(cash.timeline.end.resale, -22000);
+  near(finance.timeline.end.payoff, finance.balance);
+  near(lease.timeline.start.leasePayment, lease.payment);
+  near(lease.timeline.drive.leasePayment, lease.payment * 35);
+});
+
+test("lease renewals belong on the road and early termination belongs at the end", () => {
+  const [, , lease] = calculate({ months: 32, leaseTerm: 24, exitFee: 400, miles: 15000 }).scenarios;
+  near(lease.timeline.drive.leaseDown, 2500);
+  near(lease.timeline.drive.mileageCharge, 1500);
+  near(lease.timeline.drive.disposition, 395);
+  near(lease.timeline.end.earlyExit, 400);
+  assert.equal(lease.timeline.end.disposition, undefined);
+});
