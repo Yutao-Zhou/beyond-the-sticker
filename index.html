@@ -1,0 +1,110 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="比较全款、贷款和租赁的真实用车成本，包含折旧、资金成本、税费、保险、保养和能源费用。">
+  <meta name="theme-color" content="#f7f7f5">
+  <title>Beyond the Sticker · 用车总账</title>
+  <link rel="icon" href="./favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="./style.css">
+  <script src="./model.js" defer></script>
+  <script src="./app.js" defer></script>
+</head>
+<body>
+  <header class="topbar">
+    <div class="shell topbar-inner">
+      <a class="brand" href="#top" aria-label="Beyond the Sticker 首页">
+        <span class="brand-mark" aria-hidden="true"><i></i><i></i><i></i></span>
+        <span class="brand-wordmark">Beyond <span class="brand-light">the</span> Sticker</span>
+      </a>
+      <nav aria-label="站内导航">
+        <a class="active-link" href="#calculator">成本计算器</a>
+        <a class="help-link" href="#method">计算说明</a>
+      </nav>
+    </div>
+  </header>
+
+  <main class="shell" id="top">
+    <section class="hero" aria-labelledby="hero-title">
+      <div class="hero-art" aria-hidden="true"></div>
+      <div class="hero-content">
+        <p class="eyebrow hero-eyebrow"><span></span> 用车总账 <b>TCO</b></p>
+        <h1 id="hero-title">车价只是<br><em>开头。</em></h1>
+        <p class="hero-caption">把全款、贷款和租赁放到同一个时间尺度，<br class="hero-break">看清从提车到卖车或还车的每一笔成本。</p>
+      </div>
+    </section>
+
+    <section class="workspace" id="calculator" aria-label="车辆真实成本计算器">
+      <aside class="settings panel" aria-labelledby="settings-title">
+        <div class="settings-top">
+          <div>
+            <p class="eyebrow section-kicker">输入</p>
+            <h2 id="settings-title">测算参数</h2>
+          </div>
+          <button class="reset" type="button" id="reset"><span aria-hidden="true">↺</span> 重置</button>
+        </div>
+        <form id="inputs" novalidate></form>
+        <p class="storage" id="storage-status">参数保存在此浏览器</p>
+      </aside>
+
+      <div class="results" aria-labelledby="results-title">
+        <div class="results-heading">
+          <div>
+            <p class="eyebrow section-kicker">结果</p>
+            <h2 id="results-title">三个方案，一目了然</h2>
+          </div>
+          <p id="scope" class="scope"></p>
+        </div>
+        <p class="error" role="status" id="invalid" hidden></p>
+        <div class="scenario-grid" id="scenarios"></div>
+        <div class="insight" id="insight" aria-live="polite"></div>
+
+        <section class="panel chart-panel" aria-labelledby="chart-title">
+          <div class="chart-top">
+            <div>
+              <h3 id="chart-title">成本构成</h3>
+              <p>从车辆折旧到每一笔日常开支</p>
+            </div>
+            <div class="toggle" role="group" aria-label="成本显示单位">
+              <button type="button" data-view="total" aria-pressed="true">全期</button>
+              <button type="button" data-view="monthly" aria-pressed="false">月均</button>
+            </div>
+          </div>
+          <ul class="legend" id="legend"></ul>
+          <div id="chart" class="chart"></div>
+          <p class="chart-note" id="chart-note" hidden></p>
+        </section>
+
+        <section class="panel details-panel" aria-labelledby="details-title">
+          <div class="chart-top">
+            <div>
+              <h3 id="details-title">费用与现金流明细</h3>
+              <p>金额以美元计，四舍五入至整数。</p>
+            </div>
+          </div>
+          <div class="table-wrap" tabindex="0" aria-label="三方案费用明细，可横向滚动">
+            <table id="details"></table>
+          </div>
+        </section>
+
+        <details class="panel method" id="method">
+          <summary>计算说明</summary>
+          <div class="method-copy">
+            <h3>真实成本与资金时间价值</h3>
+            <p>真实总成本是比较期内每笔净支出按年化资金回报率折算到期末后的总和。机会成本是期末值与名义净支出的差额。运行费用均摊到每个月末，资金回报率设为 0% 时显示名义成本。</p>
+            <h3>全款与贷款</h3>
+            <p>买车净成本由成交价减优惠和期末卖车收入，再加上税费与用车支出得到。购车税按优惠前的成交价计算。贷款按输入利率固定月供，购车税费与贷款费用计入贷款本金，首付先抵扣总价。比较期早于还清日时，期末卖车收入先抵扣剩余本金。</p>
+            <h3>租赁</h3>
+            <p>模型假定租约结束后还车。签约支付租赁首付、签约费和首期月租，后续月租在每期开始支付。使用未税月租报价时，融资费包含在租金中。用残值和 Money Factor 估算时，明细会单独显示融资费。</p>
+            <p>超过一份租约时按相同参数续租。完整租约结算退车费、超里程费与预估磨损费。在租约中途结束时，提前解约结清额应包含剩余合同义务和所有退车相关费用，但应扣除已经计入的当期及之前付款。</p>
+            <h3>税费与里程</h3>
+            <p>税费以你填入的报价和税率为准。租赁可按月租计税、在签约时预缴，或手填每份租约的全部税额。若购车税基不同，可用有效税率（实际税额 ÷ 成交价）使模型匹配报价。首年注册费若已包含在年度注册支出中，购车杂费请填扣除该费用的金额。</p>
+          </div>
+        </details>
+      </div>
+    </section>
+    <footer class="footer"><span>Beyond the Sticker · 用车总账</span><span>USD · 英里 / 加仑</span></footer>
+  </main>
+</body>
+</html>
