@@ -128,6 +128,78 @@ function setInputs(values) {
 
 let result;
 let view = "total";
+let selectedMethod;
+let routeStop = "drive";
+const routeButtons = [...document.querySelectorAll("[data-route-method]")];
+const routeSigns = [...document.querySelectorAll("[data-route-stop]")];
+const routeProgress = byId("route-progress");
+const routePoints = { start: [92, 291], drive: [306, 197], end: [518, 104] };
+const routeLength = routeProgress.getTotalLength();
+const completion = Object.fromEntries(Object.entries(routePoints).map(([key, [x, y]]) => {
+  let closestDistance = Infinity;
+  let closestPercent = 0;
+  for (let step = 0; step <= 400; step++) {
+    const point = routeProgress.getPointAtLength(routeLength * step / 400);
+    const distance = (point.x - x) ** 2 + (point.y - y) ** 2;
+    if (distance < closestDistance) {
+      closestDistance = distance;
+      closestPercent = step / 4;
+    }
+  }
+  return [key, closestPercent];
+}));
+
+const routeLabels = {
+  purchase: "购车净价", purchaseTax: "购车销售税", purchaseFees: "购车杂费", loanDown: "贷款首付",
+  loanPayment: "已付月供", payoff: "剩余贷款本金", resale: "卖车收入", leaseDown: "租赁首付",
+  acquisition: "签约费", leasePrepaidTax: "签约时缴纳的租赁税", leasePayment: "含月缴税月租",
+  disposition: "退车费", mileageCharge: "超里程费", wear: "退车磨损费", earlyExit: "提前解约结清额",
+  insurance: "保险", maintenance: "保养与维修", fuel: "燃油或电费", registration: "注册费与持有税", other: "其他用车费用",
+};
+const routeNames = {
+  cash: { start: "提车", drive: "日常用车", end: "卖车" },
+  finance: { start: "提车", drive: "月供和用车", end: "卖车结清" },
+  lease: { start: "签约提车", drive: "月租和用车", end: "还车" },
+};
+const routeAmount = (value, useExact = false) => `${value < -0.005 ? "−" : ""}${(useExact ? preciseMoney : money).format(Math.abs(value))}`;
+const stopTotal = (items) => Object.values(items).reduce((sum, value) => sum + value, 0);
+const itemAmount = (cost) => routeAmount(cost, Math.abs(cost - Math.round(cost)) > 0.001);
+
+function renderRoute() {
+  const { scenarios, months, distance } = result;
+  const available = scenarios.filter((scenario) => scenario.available);
+  const preferred = available.find((scenario) => scenario.key === selectedMethod);
+  const item = preferred ?? available.reduce((best, scenario) => scenario.total < best.total ? scenario : best);
+  byId("route-scope").textContent = `${months} 个月 · ${number.format(distance)} 英里`;
+  for (const button of routeButtons) {
+    const scenario = scenarios.find(({ key }) => key === button.dataset.routeMethod);
+    button.disabled = !scenario.available;
+    button.title = scenario.available ? "" : scenario.notes[0];
+    button.setAttribute("aria-pressed", String(button.dataset.routeMethod === item.key));
+  }
+  const names = { ...routeNames[item.key] };
+  if (item.endsEarly) names.end = "提前解约";
+  for (const sign of routeSigns) {
+    const key = sign.dataset.routeStop;
+    const value = stopTotal(item.timeline[key]);
+    sign.setAttribute("aria-pressed", String(key === routeStop));
+    sign.parentElement.classList.toggle("is-active", key === routeStop);
+    sign.setAttribute("aria-label", `${names[key]}，${value < -0.005 ? "净回收" : "净支出"} ${routeAmount(Math.abs(value))}`);
+    sign.innerHTML = `<span>${names[key]}</span><strong>${routeAmount(value)}</strong>`;
+  }
+  routeProgress.style.setProperty("--trip-progress", completion[routeStop]);
+  byId("route-total").innerHTML = `<span>全期真实成本</span><b>${routeAmount(item.total)}</b><small>等效月均 ${routeAmount(item.monthly)}</small>`;
+  const detail = item.timeline[routeStop];
+  const period = { start: "第 0 月", drive: `第 1–${months} 月`, end: "比较期末" }[routeStop];
+  const costs = Object.entries(detail).map(([key, value]) => {
+    const label = key === "leasePayment" && routeStop === "start" ? "首期含税月租" : routeLabels[key];
+    return `<div><dt>${label}</dt><dd>${itemAmount(value)}</dd></div>`;
+  }).join("");
+  const resaleNote = routeStop === "end" && item.key !== "lease" ? `<p class="route-cost-note">买入到卖出的车辆净成本为 ${routeAmount(item.breakdown.vehicle)}。</p>` : "";
+  byId("route-cost-details").innerHTML = `<div class="route-detail-head"><h3>${names[routeStop]}费用明细</h3><span>${period} · ${itemAmount(stopTotal(detail))}</span></div>${costs ? `<dl class="route-costs">${costs}</dl>` : '<p class="route-cost-note">这一阶段没有现金支出。</p>'}${resaleNote}`;
+  const opportunity = item.breakdown.opportunity;
+  byId("route-account").innerHTML = `<div><dt>名义净支出</dt><dd>${routeAmount(item.nominal, true)}</dd></div><div><dt>资金机会成本</dt><dd>${opportunity > 0.005 ? "+" : ""}${routeAmount(opportunity, true)}</dd></div>`;
+}
 
 function readAndUpdate() {
   const inputs = {};
@@ -185,6 +257,7 @@ function renderResults() {
   byId("insight").innerHTML = `${checked}<p>${qualifier}${isTie
     ? `<strong>${methods[best.key].title}与${methods[next.key].title}</strong>的全期成本最低，差额不足 $0.50。`
     : `按当前参数，<strong>${methods[best.key].title}</strong>的全期成本最低，比${methods[next.key].title}少 <strong>${amount(next.total - best.total)}</strong>。`}</p>`;
+  renderRoute();
   renderChart();
   renderTable();
 }
@@ -250,7 +323,17 @@ form.addEventListener("submit", (event) => event.preventDefault());
 form.addEventListener("input", readAndUpdate);
 byId("reset").addEventListener("click", () => {
   setInputs(defaults);
+  selectedMethod = undefined;
+  routeStop = "drive";
   readAndUpdate();
+});
+for (const button of routeButtons) button.addEventListener("click", () => {
+  selectedMethod = button.dataset.routeMethod;
+  renderRoute();
+});
+for (const sign of routeSigns) sign.addEventListener("click", () => {
+  routeStop = sign.dataset.routeStop;
+  renderRoute();
 });
 document.querySelectorAll("[data-view]").forEach((button, _, buttons) => button.addEventListener("click", () => {
   view = button.dataset.view;

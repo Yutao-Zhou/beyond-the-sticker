@@ -4,12 +4,14 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="description" content="比较全款、贷款和租赁的真实用车成本，包含折旧、资金成本、税费、保险、保养和能源费用。">
-  <meta name="theme-color" content="#f7f7f5">
+  <meta name="theme-color" content="#101c1e" media="(prefers-color-scheme: dark)">
+  <meta name="theme-color" content="#f3f7f4" media="(prefers-color-scheme: light)">
   <title>Beyond the Sticker · 用车总账</title>
-  <link rel="icon" href="./favicon.svg" type="image/svg+xml">
-  <link rel="stylesheet" href="./style.css">
-  <script src="./model.js" defer></script>
-  <script src="./app.js" defer></script>
+  <link rel="icon" href="./favicon.svg?v=cost-route" type="image/svg+xml">
+  <link rel="stylesheet" href="./style.css?v=cost-route">
+  <link rel="stylesheet" href="./route.css">
+  <script src="./model.js?v=cost-route" defer></script>
+  <script src="./app.js?v=cost-route" defer></script>
 </head>
 <body>
   <header class="topbar">
@@ -26,20 +28,42 @@
   </header>
 
   <main class="shell" id="top">
-    <section class="hero" aria-labelledby="hero-title">
-      <div class="hero-art" aria-hidden="true"></div>
-      <div class="hero-content">
-        <p class="eyebrow hero-eyebrow"><span></span> 用车总账 <b>TCO</b></p>
-        <h1 id="hero-title">车价只是<br><em>开头。</em></h1>
-        <p class="hero-caption">把全款、贷款和租赁放到同一个时间尺度，<br class="hero-break">看清从提车到卖车或还车的每一笔成本。</p>
-      </div>
-    </section>
+    <div id="sticker-cost-route">
+      <section class="route-product" aria-labelledby="hero-title">
+        <div class="route-journey">
+          <div class="route-terrain" aria-hidden="true"></div>
+          <div class="route-overview">
+            <p class="route-scope" id="route-scope"></p>
+            <h1 id="hero-title">车价只是<br><em>开头。</em></h1>
+            <div class="route-methods" role="group" aria-label="选择用车方案">
+              <button type="button" class="route-method" data-route-method="cash" aria-pressed="false">全款</button>
+              <button type="button" class="route-method" data-route-method="finance" aria-pressed="false">贷款</button>
+              <button type="button" class="route-method" data-route-method="lease" aria-pressed="false">租赁</button>
+            </div>
+            <div class="route-total" id="route-total" aria-live="polite"></div>
+          </div>
+          <div class="route-canvas" role="group" aria-label="提车到期末的三处费用路标">
+            <svg class="route-lines" viewBox="0 0 640 394" preserveAspectRatio="none" aria-hidden="true">
+              <defs><path id="route-track" d="M -30 348 C 22 337 32 300 92 291 C 156 283 197 329 251 288 C 286 263 259 230 306 197 C 343 171 375 218 413 201 C 469 175 462 120 518 104 C 556 93 581 128 665 66" /></defs>
+              <use href="#route-track" class="road-shadow" /><use href="#route-track" class="road-border" /><use href="#route-track" class="road-asphalt" /><use href="#route-track" class="road-dash" />
+              <path class="road-progress" pathLength="100" id="route-progress" d="M -30 348 C 22 337 32 300 92 291 C 156 283 197 329 251 288 C 286 263 259 230 306 197 C 343 171 375 218 413 201 C 469 175 462 120 518 104 C 556 93 581 128 665 66" />
+            </svg>
+            <div class="route-point route-at-start"><span class="route-pin" aria-hidden="true"></span><button type="button" class="route-sign" data-route-stop="start" aria-pressed="false" aria-controls="route-cost-details"></button></div>
+            <div class="route-point route-at-drive"><span class="route-pin" aria-hidden="true"></span><button type="button" class="route-sign" data-route-stop="drive" aria-pressed="true" aria-controls="route-cost-details"></button></div>
+            <div class="route-point route-at-end"><span class="route-pin" aria-hidden="true"></span><button type="button" class="route-sign" data-route-stop="end" aria-pressed="false" aria-controls="route-cost-details"></button></div>
+          </div>
+        </div>
+        <div class="route-bottom">
+          <div class="route-detail" id="route-cost-details" aria-live="polite"></div>
+          <dl class="route-account" id="route-account" aria-label="成本结算"></dl>
+        </div>
+      </section>
+    </div>
 
     <section class="workspace" id="calculator" aria-label="车辆真实成本计算器">
       <aside class="settings panel" aria-labelledby="settings-title">
         <div class="settings-top">
           <div>
-            <p class="eyebrow section-kicker">输入</p>
             <h2 id="settings-title">测算参数</h2>
           </div>
           <button class="reset" type="button" id="reset"><span aria-hidden="true">↺</span> 重置</button>
@@ -51,8 +75,7 @@
       <div class="results" aria-labelledby="results-title">
         <div class="results-heading">
           <div>
-            <p class="eyebrow section-kicker">结果</p>
-            <h2 id="results-title">三个方案，一目了然</h2>
+            <h2 id="results-title">方案对比</h2>
           </div>
           <p id="scope" class="scope"></p>
         </div>
@@ -64,7 +87,6 @@
           <div class="chart-top">
             <div>
               <h3 id="chart-title">成本构成</h3>
-              <p>从车辆折旧到每一笔日常开支</p>
             </div>
             <div class="toggle" role="group" aria-label="成本显示单位">
               <button type="button" data-view="total" aria-pressed="true">全期</button>

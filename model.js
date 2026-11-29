@@ -44,11 +44,14 @@
     const actualDown = Math.min(p.down, purchaseTotal + p.loanFees);
     const loan = loanSchedule(purchaseTotal + p.loanFees - actualDown, p.apr, p.loanTerm, months);
     const discountNotes = p.down > actualDown ? ["贷款首付已按含税费总价封顶。"] : [];
-    const cashEvents = [{ month: 0, amount: purchaseTotal }, { month: months, amount: -p.resale }];
+    const cashEvents = [
+      { month: 0, phase: "start", items: { purchase: priceAfterRebate, purchaseTax, purchaseFees: p.purchaseFees } },
+      { month: months, phase: "end", items: { resale: -p.resale } },
+    ];
     const loanEvents = [
-      { month: 0, amount: actualDown },
-      ...loan.payments.map((amount, index) => ({ month: index + 1, amount })),
-      { month: months, amount: loan.balance - p.resale },
+      { month: 0, phase: "start", items: { loanDown: actualDown } },
+      ...loan.payments.map((payment, index) => ({ month: index + 1, phase: "drive", items: { loanPayment: payment } })),
+      { month: months, phase: "end", items: { payoff: loan.balance, resale: -p.resale } },
     ];
 
     function finish(key, events, parts, terms, notes = []) {
@@ -56,23 +59,33 @@
       const insurance = isLease ? p.leaseInsurance ?? p.insurance : p.insurance;
       const maintenance = isLease ? p.leaseMaintenance ?? p.maintenance : p.maintenance;
       const registration = p.registration + p.ownershipTax;
-      const yearlyOperating = insurance + maintenance + registration + fuel + p.other;
-      const operating = Array.from({ length: months }, (_, index) => ({ month: index + 1, amount: yearlyOperating / 12 }));
-      const flows = [...events, ...operating];
-      const opportunity = sum(flows.map(({ month, amount }) => amount * Math.expm1((months - month) * monthlyGrowth)));
-      const nominal = sum(flows.map(({ amount }) => amount));
-      const total = nominal + opportunity;
       const breakdown = {
-        ...parts, opportunity, insurance: insurance * months / 12, maintenance: maintenance * months / 12,
+        ...parts, insurance: insurance * months / 12, maintenance: maintenance * months / 12,
         fuel: fuel * months / 12, registration: registration * months / 12, other: p.other * months / 12,
       };
+      const operatingCosts = { insurance, maintenance, fuel, registration, other: p.other };
+      const monthlyOperating = Object.fromEntries(Object.entries(operatingCosts).map(([item, amount]) => [item, amount / 12]));
+      const operating = Array.from({ length: months }, (_, index) => ({ month: index + 1, phase: "drive", items: monthlyOperating }));
+      const timeline = { start: {}, drive: {}, end: {} };
+      let nominal = 0;
+      let opportunity = 0;
+      for (const { month, phase, items } of [...events, ...operating]) {
+        const amount = sum(Object.values(items));
+        nominal += amount;
+        opportunity += amount * Math.expm1((months - month) * monthlyGrowth);
+        for (const [item, value] of Object.entries(items)) {
+          if (value !== 0) timeline[phase][item] = (timeline[phase][item] ?? 0) + value;
+        }
+      }
+      breakdown.opportunity = opportunity;
+      const total = nominal + opportunity;
       const chart = {
         vehicle: breakdown.vehicle,
         capital: (breakdown.interest ?? 0) + breakdown.opportunity,
         operations: breakdown.insurance + breakdown.maintenance + breakdown.fuel + breakdown.other,
         taxes: breakdown.tax + breakdown.fees + breakdown.registration,
       };
-      return { key, available: true, total, nominal, monthly: total / months, perMile: distance ? total / distance : null, breakdown, chart, notes, ...terms };
+      return { key, available: true, total, nominal, monthly: total / months, perMile: distance ? total / distance : null, breakdown, chart, timeline, notes, ...terms };
     }
 
     const vehicle = priceAfterRebate - p.resale;
@@ -110,14 +123,17 @@
     for (let cycle = 0; cycle < cycles; cycle++) {
       const start = p.leaseTerm * cycle;
       const used = Math.min(p.leaseTerm, months - start);
-      leaseEvents.push({ month: start, amount: signing });
-      for (let month = 1; month <= used; month++) {
-        leaseEvents.push({ month: start + month - 1, amount: leaseBase + monthlyTax });
+      leaseEvents.push({ month: start, phase: start === 0 ? "start" : "drive", items: {
+        leaseDown: p.leaseDown, acquisition: p.acquisition, leasePrepaidTax: prepaidTax,
+      } });
+      for (let month = start; month < start + used; month++) {
+        leaseEvents.push({ month, phase: month === 0 ? "start" : "drive", items: { leasePayment: leaseBase + monthlyTax } });
       }
       const mileageCharge = Math.max(0, p.miles - p.leaseMiles) * p.leaseTerm / 12 * p.overage;
-      const closing = used === p.leaseTerm ? p.disposition + mileageCharge + p.leaseWear : p.exitFee;
-      leaseEvents.push({ month: start + used, amount: closing });
-      leaseFees += p.acquisition + closing;
+      const closing = used === p.leaseTerm ? { disposition: p.disposition, mileageCharge, wear: p.leaseWear } : { earlyExit: p.exitFee };
+      const end = start + used;
+      leaseEvents.push({ month: end, phase: end === months ? "end" : "drive", items: closing });
+      leaseFees += p.acquisition + sum(Object.values(closing));
     }
     const leaseNotes = [];
     if (cycles > 1) leaseNotes.push(`按相同报价连续签约 ${cycles} 次。`);
@@ -126,7 +142,7 @@
     const leaseInterest = rentCharge === null ? null : rentCharge * months;
     const leaseTax = prepaidTax * cycles + monthlyTax * months;
     scenarios.push(finish("lease", leaseEvents, { vehicle: leaseVehicle, interest: leaseInterest, tax: leaseTax, fees: leaseFees }, {
-      upfront: signing + leaseBase + monthlyTax, payment: leaseBase + monthlyTax, endValue: 0, balance: 0,
+      upfront: signing + leaseBase + monthlyTax, payment: leaseBase + monthlyTax, endValue: 0, balance: 0, endsEarly: isPartial,
     }, leaseNotes));
     return { scenarios, months, distance };
   }

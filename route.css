@@ -1,0 +1,93 @@
+#sticker-cost-route { margin-top: 23px; }
+#sticker-cost-route .route-product, #sticker-cost-route .route-product * { box-sizing: border-box; }
+#sticker-cost-route .route-product {
+  --glow: #a6ffd8;
+  --rock: #0a1617;
+  --map-text: #f1fbf7;
+  --map-muted: #b6cbc4;
+  --map-line: #37514b;
+  --ink: light-dark(#172f2b, #e8f6f1);
+  --muted: light-dark(#4e6a63, #a9c2ba);
+  --paper: light-dark(#f4f9f6, #141f20);
+  --rule: light-dark(#cbdfd5, #334b46);
+  --active: light-dark(#245f4c, #a6ffd8);
+  --screen: light-dark(#e7f2ec, #10191a);
+  overflow: hidden; border: 1px solid var(--line); border-radius: var(--radius); background: var(--paper); color: var(--ink);
+  font: 14px/1.4 Inter, "PingFang SC", "Microsoft YaHei UI", system-ui, sans-serif;
+  font-variant-numeric: tabular-nums;
+}
+#sticker-cost-route .route-product :where(h1,h3,p,dl,dd) { margin: 0; }
+#sticker-cost-route .route-product button { font: inherit; color: inherit; }
+#sticker-cost-route .route-product button:focus-visible { outline: 2px solid #fff; outline-offset: 4px; }
+#sticker-cost-route .route-journey { position: relative; isolation: isolate; min-width: 0; min-height: 386px; display: grid; grid-template-columns: minmax(238px,.65fr) minmax(0,1.35fr); align-items: stretch; overflow: hidden; color: var(--map-text); background: var(--rock); }
+#sticker-cost-route .route-terrain { position: absolute; isolation: isolate; z-index: -3; width: 100%; height: 100%; inset: 0; background: url('./hero.jpg?v=cost-route') right 42% / cover no-repeat; opacity: .64; }
+#sticker-cost-route .route-journey::before { content: ''; position: absolute; z-index: -2; inset: 0; background: linear-gradient(90deg,#091617 0%,#091617ed 20%,#0916176b 48%,transparent 77%),linear-gradient(0deg,#091617b5,transparent 43%),linear-gradient(180deg,#0a171793,transparent 36%); }
+#sticker-cost-route .route-overview { padding: 33px 12px 26px 26px; align-self: center; z-index: 1; min-width: 0; }
+#sticker-cost-route .route-scope { font: 620 12px/1.4 Consolas, "Microsoft YaHei UI", ui-monospace, monospace; color: var(--map-muted); }
+#sticker-cost-route .route-overview h1 { font-size: clamp(34px, 5.65vw, 64px); font-weight: 850; line-height: .98; letter-spacing: -.09em; margin-top: 12px; }
+#sticker-cost-route .route-overview h1 em { color: var(--glow); font-style: normal; }
+#sticker-cost-route .route-methods { display: flex; width: max-content; max-width: 100%; margin-top: 23px; border: 1px solid var(--map-line); border-radius: 8px; padding: 3px; gap: 2px; background: #112020; }
+#sticker-cost-route .route-method { border: 0; background: transparent; padding: 7px 11px; min-height: 35px; border-radius: 5px; color: var(--map-muted); cursor: pointer; font-size: 13px !important; font-weight: 690 !important; white-space: nowrap; }
+#sticker-cost-route .route-method[aria-pressed="true"] { background: var(--glow); color: #132a23; }
+#sticker-cost-route .route-total { margin-top: 16px; display: grid; justify-items: start; gap: 2px; }
+#sticker-cost-route .route-total > span { color: var(--map-muted); font-size: 12px; }
+#sticker-cost-route .route-total b { font-size: clamp(33px, 5vw, 53px); font-weight: 790; line-height: 1.06; letter-spacing: -.075em; overflow-wrap: anywhere; }
+#sticker-cost-route .route-total small { color: var(--glow); font-size: 12px; }
+#sticker-cost-route .route-canvas { position: relative; min-height: 100%; min-width: 0; }
+#sticker-cost-route .route-lines { position: absolute; width: 100%; height: 100%; inset: 0; overflow: visible; pointer-events: none; }
+#sticker-cost-route .route-lines :is(path, use) { fill: none; vector-effect: non-scaling-stroke; }
+#sticker-cost-route .road-shadow { stroke: #0009; stroke-width: 36px; filter: blur(8px); }
+#sticker-cost-route .road-border { stroke: #5d7971; stroke-width: 21px; }
+#sticker-cost-route .road-asphalt { stroke: #172625; stroke-width: 18px; }
+#sticker-cost-route .road-dash { stroke: #87a59a; stroke-width: 1.4px; stroke-dasharray: 6 6; opacity: .7; }
+#sticker-cost-route .route-lines .road-progress { stroke: var(--glow); stroke-width: 2.2px; stroke-dasharray: var(--trip-progress) 100; stroke-linecap: round; vector-effect: none; filter: drop-shadow(0 0 4px var(--glow)); }
+#sticker-cost-route .route-point { position: absolute; left: var(--point-x); top: var(--point-y); z-index: 2; }
+#sticker-cost-route .route-at-start { --point-x: 14.375%; --point-y: 73.858%; --label-shift: -40%; }
+#sticker-cost-route .route-at-drive { --point-x: 47.8125%; --point-y: 50%; --label-shift: -50%; }
+#sticker-cost-route .route-at-end { --point-x: 80.9375%; --point-y: 26.396%; --label-shift: -59%; }
+#sticker-cost-route .route-pin { position: absolute; left: 0; top: 0; width: 12px; height: 12px; border-radius: 50%; border: 2px solid var(--glow); transform: translate(-50%,-50%); background: #15302a; }
+#sticker-cost-route .route-point.is-active .route-pin { background: var(--glow); box-shadow: 0 0 0 5px #a6ffd838, 0 0 14px var(--glow); }
+#sticker-cost-route .route-pin::after { content: ''; position: absolute; width: 1px; height: 14px; top: -16px; left: 4px; background: #7db4a1; }
+#sticker-cost-route .route-sign { position: absolute; left: 0; bottom: 18px; transform: translateX(var(--label-shift)); width: clamp(92px, 14vw, 149px); min-height: 56px; display: grid; align-content: center; text-align: left; padding: 7px 10px; border-radius: 8px; border: 1px solid #57746d; background: #112423; box-shadow: 0 7px 17px #0004; color: var(--map-text); cursor: pointer; }
+#sticker-cost-route .route-sign[aria-pressed="true"] { background: #17332b; border-color: var(--glow); box-shadow: 0 0 18px #a6ffd825; }
+#sticker-cost-route .route-sign span { color: var(--map-muted); font-size: 11px; line-height: 1.2; white-space: nowrap; }
+#sticker-cost-route .route-sign strong { margin-top: 4px; display: block; font: 750 clamp(13px, 2.1vw, 22px)/1.05 Consolas, "Microsoft YaHei UI", ui-monospace, monospace; letter-spacing: -.047em; overflow-wrap: anywhere; }
+#sticker-cost-route .route-sign[aria-pressed="true"] strong { color: var(--glow); }
+#sticker-cost-route .route-bottom { display: grid; grid-template-columns: minmax(0,1.55fr) minmax(190px,.45fr); gap: 20px; padding: 16px 26px 19px; border-top: 1px solid var(--rule); }
+#sticker-cost-route .route-detail-head { display: flex; align-items: baseline; justify-content: space-between; flex-wrap: wrap; gap: 4px 10px; margin-bottom: 7px; }
+#sticker-cost-route .route-detail-head h3 { font-size: 17px; font-weight: 800; letter-spacing: -.032em; }
+#sticker-cost-route .route-detail-head > span { color: var(--muted); font-size: 12px; }
+#sticker-cost-route .route-costs { display: grid; grid-template-columns: repeat(3,minmax(0,1fr)); gap: 5px 11px; }
+#sticker-cost-route .route-costs > div { display: flex; justify-content: space-between; flex-wrap: wrap; align-items: baseline; gap: 2px 6px; padding: 5px 0; min-width: 0; border-top: 1px solid var(--rule); }
+#sticker-cost-route .route-costs dt { color: var(--muted); font-size: 11px; }
+#sticker-cost-route .route-costs dd { font-size: 12px; font-weight: 760; }
+#sticker-cost-route .route-cost-note { font-size: 12px; color: var(--muted); margin-top: 5px !important; }
+#sticker-cost-route .route-account { display: grid; gap: 8px; align-content: start; padding: 9px 11px; border-radius: 8px; border: 1px solid var(--rule); background: var(--screen); }
+#sticker-cost-route .route-account > div { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 3px 8px; align-items: baseline; }
+#sticker-cost-route .route-account dt { color: var(--muted); font-size: 12px; }
+#sticker-cost-route .route-account dd { font-weight: 780; font-size: 13px; white-space: nowrap; }
+#sticker-cost-route .route-account > div:nth-child(2) dd { color: var(--active); }
+
+@media (max-width: 720px) {
+  #sticker-cost-route .route-journey { grid-template-columns: minmax(194px,.65fr) minmax(0,1.35fr); }
+  #sticker-cost-route .route-bottom { padding-inline: 15px; }
+  #sticker-cost-route .route-overview { padding-inline: 15px 0; }
+  #sticker-cost-route .route-bottom { gap: 10px; }
+  #sticker-cost-route .route-costs { grid-template-columns: repeat(2,minmax(0,1fr)); }
+}
+@media (max-width: 550px) {
+  #sticker-cost-route .route-journey { display: block; min-height: 0; }
+  #sticker-cost-route .route-journey::before { background: linear-gradient(180deg,#091617e8 4%,#0916176b 46%,transparent 66%,#0916176b); }
+  #sticker-cost-route .route-overview { padding: 17px 15px 0; }
+  #sticker-cost-route .route-overview h1 { margin-top: 7px; font-size: clamp(30px,8vw,48px); }
+  #sticker-cost-route .route-overview h1 br { display: none; }
+  #sticker-cost-route .route-methods { margin-top: 11px; }
+  #sticker-cost-route .route-total { grid-template-columns: max-content minmax(0,1fr); column-gap: 8px; align-items: baseline; margin-top: 9px; }
+  #sticker-cost-route .route-total b { font-size: 31px; }
+  #sticker-cost-route .route-total small { grid-column: 1 / -1; }
+  #sticker-cost-route .route-canvas { min-height: 0; height: clamp(269px,67vw,323px); margin-top: 3px; }
+  #sticker-cost-route .route-sign { min-height: 53px; padding-inline: 6px; }
+  #sticker-cost-route .route-bottom { grid-template-columns: minmax(0,1fr); }
+  #sticker-cost-route .route-account { gap: 5px; }
+}
+#sticker-cost-route .route-method:disabled { opacity: .45; cursor: default; }
