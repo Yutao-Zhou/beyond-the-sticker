@@ -1,9 +1,18 @@
 "use strict";
 
 const { defaults, calculate } = window.AutoLedger;
+const { isEnglish, t, message: translate, note: translateNote, apply: translatePage } = window.StickerLanguage;
 const storageKey = "autoledger.estimate.v1";
+const languageKey = "beyond-the-sticker.language";
+const themeKey = "beyond-the-sticker.theme";
 const byId = (id) => document.getElementById(id);
 const form = byId("inputs");
+const root = document.documentElement;
+const darkPreference = window.matchMedia("(prefers-color-scheme: dark)");
+const languageToggle = byId("language-toggle");
+const themeToggle = byId("theme-toggle");
+let storageStatus = "参数保存在此浏览器";
+let invalidFields = [];
 const money = new Intl.NumberFormat("en-US", { style: "currency", currency: "USD", maximumFractionDigits: 0 });
 const preciseMoney = new Intl.NumberFormat("en-US", { style: "currency", currency: "USD", minimumFractionDigits: 2, maximumFractionDigits: 2 });
 const number = new Intl.NumberFormat("en-US", { maximumFractionDigits: 1 });
@@ -92,18 +101,18 @@ function fieldMarkup(field) {
   const prefix = unit === "$";
   const description = hint ? ` aria-describedby="hint-${key}"` : "";
   const control = options
-    ? `<select id="${key}"${description}>${Object.entries(options).map(([value, text]) => `<option value="${value}">${text}</option>`).join("")}</select>`
-    : `<input id="${key}" type="number" inputmode="${whole ? "numeric" : "decimal"}" min="${min}" max="${max}" step="${whole ? 1 : "any"}" ${optional ? 'placeholder="可留空"' : "required"}${description}>`;
+    ? `<select id="${key}"${description}>${Object.entries(options).map(([value, text]) => `<option value="${value}" data-i18n>${text}</option>`).join("")}</select>`
+    : `<input id="${key}" type="number" inputmode="${whole ? "numeric" : "decimal"}" min="${min}" max="${max}" step="${whole ? 1 : "any"}" ${optional ? 'placeholder="可留空" data-i18n-attr="placeholder"' : "required"}${description}>`;
   return `<div class="field${full ? " full" : ""}" id="field-${key}">
-    <label for="${key}">${label}</label>
-    <div class="field-control">${prefix ? '<span class="unit prefix" aria-hidden="true">$</span>' : ""}${control}${unit && !prefix ? `<span class="unit" aria-hidden="true">${unit}</span>` : ""}</div>
-    ${hint ? `<span class="field-hint" id="hint-${key}">${hint}</span>` : ""}
+    <label for="${key}" data-i18n>${label}</label>
+    <div class="field-control">${prefix ? '<span class="unit prefix" aria-hidden="true">$</span>' : ""}${control}${unit && !prefix ? `<span class="unit" aria-hidden="true" data-i18n>${unit}</span>` : ""}</div>
+    ${hint ? `<span class="field-hint" id="hint-${key}" data-i18n>${hint}</span>` : ""}
   </div>`;
 }
 
 const fields = groups.flatMap((group) => group.fields);
 form.innerHTML = groups.map(({ title, english, open, fields: entries }) => `<details class="config"${open ? " open" : ""}>
-  <summary><span>${title}${english ? ` <span class="config-code">${english}</span>` : ""}</span></summary>
+  <summary><span><span data-i18n>${title}</span>${english ? ` <span class="config-code">${english}</span>` : ""}</span></summary>
   <div class="field-grid">${entries.map(fieldMarkup).join("")}</div>
 </details>`).join("");
 
@@ -117,7 +126,7 @@ function storedInputs() {
       return Number.isFinite(value) && value >= min && value <= max && (!whole || Number.isInteger(value));
     }).map(({ key }) => [key, stored[key]]));
   } catch {
-    byId("storage-status").textContent = "此浏览器未启用参数保存";
+    storageStatus = "此浏览器未启用参数保存";
     return {};
   }
 }
@@ -170,11 +179,11 @@ function renderRoute() {
   const available = scenarios.filter((scenario) => scenario.available);
   const preferred = available.find((scenario) => scenario.key === selectedMethod);
   const item = preferred ?? available.reduce((best, scenario) => scenario.total < best.total ? scenario : best);
-  byId("route-scope").textContent = `${months} 个月 · ${number.format(distance)} 英里`;
+  byId("route-scope").textContent = `${translate("{count} 个月", { count: months })} · ${translate("{count} 英里", { count: number.format(distance) })}`;
   for (const button of routeButtons) {
     const scenario = scenarios.find(({ key }) => key === button.dataset.routeMethod);
     button.disabled = !scenario.available;
-    button.title = scenario.available ? "" : scenario.notes[0];
+    button.title = scenario.available ? "" : translateNote(scenario.notes[0]);
     button.setAttribute("aria-pressed", String(button.dataset.routeMethod === item.key));
   }
   const names = { ...routeNames[item.key] };
@@ -184,21 +193,28 @@ function renderRoute() {
     const value = stopTotal(item.timeline[key]);
     sign.setAttribute("aria-pressed", String(key === routeStop));
     sign.parentElement.classList.toggle("is-active", key === routeStop);
-    sign.setAttribute("aria-label", `${names[key]}，${value < -0.005 ? "净回收" : "净支出"} ${routeAmount(Math.abs(value))}`);
-    sign.innerHTML = `<span>${names[key]}</span><strong>${routeAmount(value)}</strong>`;
+    sign.setAttribute("aria-label", `${t(names[key])}${isEnglish() ? ", " : "，"}${t(value < -0.005 ? "净回收" : "净支出")} ${routeAmount(Math.abs(value))}`);
+    sign.innerHTML = `<span>${t(names[key])}</span><strong>${routeAmount(value)}</strong>`;
   }
   routeProgress.style.setProperty("--trip-progress", completion[routeStop]);
-  byId("route-total").innerHTML = `<span>全期真实成本</span><b>${routeAmount(item.total)}</b><small>等效月均 ${routeAmount(item.monthly)}</small>`;
+  byId("route-total").innerHTML = `<span>${t("全期真实成本")}</span><b>${routeAmount(item.total)}</b><small>${t("等效月均")} ${routeAmount(item.monthly)}</small>`;
   const detail = item.timeline[routeStop];
-  const period = { start: "第 0 月", drive: `第 1–${months} 月`, end: "比较期末" }[routeStop];
+  const period = { start: t("第 0 月"), drive: translate("第 1–{count} 月", { count: months }), end: t("比较期末") }[routeStop];
   const costs = Object.entries(detail).map(([key, value]) => {
     const label = key === "leasePayment" && routeStop === "start" ? "首期含税月租" : routeLabels[key];
-    return `<div><dt>${label}</dt><dd>${itemAmount(value)}</dd></div>`;
+    return `<div><dt>${t(label)}</dt><dd>${itemAmount(value)}</dd></div>`;
   }).join("");
-  const resaleNote = routeStop === "end" && item.key !== "lease" ? `<p class="route-cost-note">买入到卖出的车辆净成本为 ${routeAmount(item.breakdown.vehicle)}。</p>` : "";
-  byId("route-cost-details").innerHTML = `<div class="route-detail-head"><h3>${names[routeStop]}费用明细</h3><span>${period} · ${itemAmount(stopTotal(detail))}</span></div>${costs ? `<dl class="route-costs">${costs}</dl>` : '<p class="route-cost-note">这一阶段没有现金支出。</p>'}${resaleNote}`;
+  const resaleNote = routeStop === "end" && item.key !== "lease" ? `<p class="route-cost-note">${translate("买入到卖出的车辆净成本为 {amount}。", { amount: routeAmount(item.breakdown.vehicle) })}</p>` : "";
+  byId("route-cost-details").innerHTML = `<div class="route-detail-head"><h3>${translate("{stop}费用明细", { stop: t(names[routeStop]) })}</h3><span>${period} · ${itemAmount(stopTotal(detail))}</span></div>${costs ? `<dl class="route-costs">${costs}</dl>` : `<p class="route-cost-note">${t("这一阶段没有现金支出。")}</p>`}${resaleNote}`;
   const opportunity = item.breakdown.opportunity;
-  byId("route-account").innerHTML = `<div><dt>名义净支出</dt><dd>${routeAmount(item.nominal, true)}</dd></div><div><dt>资金机会成本</dt><dd>${opportunity > 0.005 ? "+" : ""}${routeAmount(opportunity, true)}</dd></div>`;
+  byId("route-account").innerHTML = `<div><dt>${t("名义净支出")}</dt><dd>${routeAmount(item.nominal, true)}</dd></div><div><dt>${t("资金机会成本")}</dt><dd>${opportunity > 0.005 ? "+" : ""}${routeAmount(opportunity, true)}</dd></div>`;
+}
+
+function renderValidation() {
+  const error = byId("invalid");
+  error.hidden = !invalidFields.length;
+  const fields = invalidFields.map(({ label, min, max }) => `${t(label)}${isEnglish() ? ` (${min}–${max})` : `（${min}–${max}）`}`).join(isEnglish() ? ", " : "、");
+  error.textContent = fields ? translate("请检查{fields}。结果暂时保留上一次有效的测算。", { fields }) : "";
 }
 
 function readAndUpdate() {
@@ -212,22 +228,20 @@ function readAndUpdate() {
     const valid = options || (control.validity.valid && (optional || control.value !== ""));
     control.removeAttribute("aria-invalid");
     if (active && !valid) {
-      bad.push(`${label}（${min}–${max}）`);
+      bad.push({ label, min, max });
       control.setAttribute("aria-invalid", "true");
     }
     if (valid) inputs[key] = options ? control.value : control.value === "" ? null : control.valueAsNumber;
   }
-  const message = byId("invalid");
-  message.hidden = !bad.length;
-  if (bad.length) {
-    message.textContent = `请检查${bad.join("、")}。结果暂时保留上一次有效的测算。`;
-    return;
-  }
+  invalidFields = bad;
+  renderValidation();
+  if (bad.length) return;
   try {
     localStorage.setItem(storageKey, JSON.stringify(inputs));
   } catch {
-    byId("storage-status").textContent = "参数仅在当前页面有效";
+    storageStatus = "参数仅在当前页面有效";
   }
+  byId("storage-status").textContent = t(storageStatus);
   result = calculate(inputs);
   renderResults();
 }
@@ -238,25 +252,26 @@ function renderResults() {
   const best = sorted[0];
   const next = sorted[1];
   const isTie = Math.abs(best.total - next.total) < 0.5;
-  byId("scope").textContent = `${months} 个月 · ${number.format(distance)} mi · USD`;
+  byId("scope").textContent = `${translate("{count} 个月", { count: months })} · ${number.format(distance)} mi · USD`;
   byId("scenarios").innerHTML = scenarios.map((scenario) => {
     const { key, available, monthly, total, perMile, notes } = scenario;
     const { title, english, icon } = methods[key];
     const winner = !isTie && best.key === key;
     return `<article class="scenario ${key}${winner ? " best" : ""}">
-      <div class="scenario-heading"><span class="scenario-icon">${icon}</span><div class="scenario-name"><h3>${title}</h3><span class="scenario-code">${english}</span></div></div>
+      <div class="scenario-heading"><span class="scenario-icon">${icon}</span><div class="scenario-name"><h3>${t(title)}</h3>${isEnglish() ? "" : `<span class="scenario-code">${english}</span>`}</div></div>
       ${available
-        ? `<p class="main-figure"><strong>${amount(monthly)}</strong><span> / 月</span></p>
-           <p class="card-total">全期成本 <b>${amount(total)}</b></p>
-           <p class="card-extra"><span>${perMile === null ? "每英里 —" : `<b>${preciseMoney.format(perMile)}</b> / mi`}</span>${winner ? '<span class="winner-label">成本最低</span>' : ""}</p>`
-        : `<p class="unavailable">${notes[0]}</p>`}
+        ? `<p class="main-figure"><strong>${amount(monthly)}</strong><span> / ${t("月")}</span></p>
+           <p class="card-total">${t("全期成本")} <b>${amount(total)}</b></p>
+           <p class="card-extra"><span>${perMile === null ? t("每英里 —") : `<b>${preciseMoney.format(perMile)}</b> / mi`}</span>${winner ? `<span class="winner-label">${t("成本最低")}</span>` : ""}</p>`
+        : `<p class="unavailable">${translateNote(notes[0])}</p>`}
     </article>`;
   }).join("");
   const checked = svg('<path d="M20 6 9 17l-5-5"/>');
-  const qualifier = sorted.length < scenarios.length ? "在可比较的方案中，" : "";
+  const qualifier = sorted.length < scenarios.length ? t("在可比较的方案中，") : "";
+  const comparison = { best: `<strong>${t(methods[best.key].title)}</strong>`, next: `<strong>${t(methods[next.key].title)}</strong>`, difference: `<strong>${amount(next.total - best.total)}</strong>` };
   byId("insight").innerHTML = `${checked}<p>${qualifier}${isTie
-    ? `<strong>${methods[best.key].title}与${methods[next.key].title}</strong>的全期成本最低，差额不足 $0.50。`
-    : `按当前参数，<strong>${methods[best.key].title}</strong>的全期成本最低，比${methods[next.key].title}少 <strong>${amount(next.total - best.total)}</strong>。`}</p>`;
+    ? translate("{best}与{next}的全期成本最低，差额不足 $0.50。", comparison)
+    : translate("按当前参数，{best}的全期成本最低，比{next}少 {difference}。", comparison)}</p>`;
   renderRoute();
   renderChart();
   renderTable();
@@ -272,18 +287,18 @@ function renderChart() {
   const increment = 10 ** Math.floor(Math.log10(max));
   const top = Math.ceil(max / (increment / 2)) * (increment / 2);
   const containsCredit = values.some(({ chart }) => Object.values(chart).some((value) => value < -0.005));
-  byId("legend").innerHTML = Object.entries(parts).map(([key, label]) => `<li><span class="swatch part-${key}"></span>${label}</li>`).join("");
+  byId("legend").innerHTML = Object.entries(parts).map(([key, label]) => `<li><span class="swatch part-${key}"></span>${t(label)}</li>`).join("");
   byId("chart").innerHTML = scenarios.map((scenario) => {
     const segments = Object.entries(scenario.chart ?? {}).filter(([, value]) => value > 0).map(([key, value]) => {
-      const label = `${parts[key]} ${amount(value / divisor)}`;
+      const label = `${t(parts[key])} ${amount(value / divisor)}`;
       return `<span class="bar-segment part-${key}" style="width:${value / divisor / top * 100}%" title="${label}"></span>`;
     }).join("");
-    const description = scenario.available ? Object.entries(scenario.chart).map(([key, value]) => `${parts[key]} ${amount(value / divisor)}`).join("，") : "待补充参数";
-    return `<div class="chart-row"><span class="chart-label">${methods[scenario.key].title}</span><div class="bar" role="img" aria-label="${description}">${segments}</div><span class="chart-value">${scenario.available ? amount(scenario.total / divisor) : "—"}</span></div>`;
+    const description = scenario.available ? Object.entries(scenario.chart).map(([key, value]) => `${t(parts[key])} ${amount(value / divisor)}`).join(isEnglish() ? ", " : "，") : t("待补充参数");
+    return `<div class="chart-row"><span class="chart-label">${t(methods[scenario.key].title)}</span><div class="bar" role="img" aria-label="${description}">${segments}</div><span class="chart-value">${scenario.available ? amount(scenario.total / divisor) : "—"}</span></div>`;
   }).join("") + `<div class="chart-axis" aria-hidden="true"><span>$0</span><span>${amount(top / 2)}</span><span>${amount(top)}</span></div>`;
   const note = byId("chart-note");
   note.hidden = !containsCredit;
-  note.textContent = containsCredit ? "条形显示正向费用，右侧净成本已扣除负项。负项金额见费用明细。" : "";
+  note.textContent = containsCredit ? t("条形显示正向费用，右侧净成本已扣除负项。负项金额见费用明细。") : "";
 }
 
 function renderTable() {
@@ -307,10 +322,10 @@ function renderTable() {
     ["期末剩余贷款本金", (s) => s.balance],
   ];
   const table = byId("details");
-  table.innerHTML = `<thead><tr><th scope="col">费用项</th>${scenarios.map(({ key }) => `<th scope="col">${methods[key].title}</th>`).join("")}</tr></thead>
-  <tbody>${detailRows.map(([label, get, style]) => `<tr${style ? ` class="${style}"` : ""}><th scope="row">${label}</th>${scenarios.map((scenario) => `<td>${scenario.available ? amount(get(scenario)) : "—"}</td>`).join("")}</tr>`).join("")}</tbody>`;
+  table.innerHTML = `<thead><tr><th scope="col">${t("费用项")}</th>${scenarios.map(({ key }) => `<th scope="col">${t(methods[key].title)}</th>`).join("")}</tr></thead>
+  <tbody>${detailRows.map(([label, get, style]) => `<tr${style ? ` class="${style}"` : ""}><th scope="row">${t(label)}</th>${scenarios.map((scenario) => `<td>${scenario.available ? amount(get(scenario)) : "—"}</td>`).join("")}</tr>`).join("")}</tbody>`;
   table.parentElement.nextElementSibling?.remove();
-  const notes = scenarios.flatMap(({ key, notes }) => notes.map((item) => `${methods[key].title} · ${item}`));
+  const notes = scenarios.flatMap(({ key, notes }) => notes.map((item) => `${t(methods[key].title)} · ${translateNote(item)}`));
   if (notes.length) {
     const paragraph = document.createElement("p");
     paragraph.className = "table-note";
@@ -318,6 +333,50 @@ function renderTable() {
     table.parentElement.after(paragraph);
   }
 }
+
+function savePreference(key, value) {
+  try {
+    localStorage.setItem(key, value);
+  } catch {
+    // The selection stays active for the current page.
+  }
+}
+
+function renderTheme() {
+  const dark = root.dataset.theme ? root.dataset.theme === "dark" : darkPreference.matches;
+  themeToggle.setAttribute("aria-pressed", String(dark));
+  themeToggle.setAttribute("aria-label", t("深色模式"));
+  themeToggle.title = t(dark ? "切换到浅色模式" : "切换到深色模式");
+  themeToggle.querySelector(".mode-sun").hidden = !dark;
+  themeToggle.querySelector(".mode-moon").hidden = dark;
+  byId("theme-color").content = dark ? "#101c1e" : "#f3f7f4";
+}
+
+function renderLanguage() {
+  translatePage();
+  const label = isEnglish() ? "Switch to Chinese" : "切换到英文";
+  languageToggle.setAttribute("aria-label", label);
+  languageToggle.title = label;
+  const name = languageToggle.firstElementChild;
+  name.lang = isEnglish() ? "zh-CN" : "en";
+  name.textContent = isEnglish() ? "中文" : "EN";
+  byId("storage-status").textContent = t(storageStatus);
+  renderTheme();
+  renderValidation();
+  if (result) renderResults();
+}
+
+languageToggle.addEventListener("click", () => {
+  root.lang = isEnglish() ? "zh-CN" : "en";
+  savePreference(languageKey, root.lang);
+  renderLanguage();
+});
+themeToggle.addEventListener("click", () => {
+  root.dataset.theme = themeToggle.getAttribute("aria-pressed") === "true" ? "light" : "dark";
+  savePreference(themeKey, root.dataset.theme);
+  renderTheme();
+});
+darkPreference.addEventListener("change", renderTheme);
 
 form.addEventListener("submit", (event) => event.preventDefault());
 form.addEventListener("input", readAndUpdate);
@@ -342,5 +401,9 @@ document.querySelectorAll("[data-view]").forEach((button, _, buttons) => button.
 }));
 document.querySelector(".help-link").addEventListener("click", () => { byId("method").open = true; });
 if (window.location.hash === "#method") byId("method").open = true;
+try {
+  if (localStorage.getItem(languageKey) === "en") root.lang = "en";
+} catch {}
 setInputs({ ...defaults, ...storedInputs() });
+renderLanguage();
 readAndUpdate();

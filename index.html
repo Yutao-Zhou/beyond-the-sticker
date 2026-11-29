@@ -3,27 +3,40 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="description" content="比较全款、贷款和租赁的真实用车成本，包含折旧、资金成本、税费、保险、保养和能源费用。">
-  <meta name="theme-color" content="#101c1e" media="(prefers-color-scheme: dark)">
-  <meta name="theme-color" content="#f3f7f4" media="(prefers-color-scheme: light)">
+  <meta name="description" content="比较全款、贷款和租赁的真实用车成本，包含折旧、资金成本、税费、保险、保养和能源费用。" data-i18n-attr="content">
+  <meta name="theme-color" id="theme-color" content="#f3f7f4">
   <title>Beyond the Sticker · 用车总账</title>
   <link rel="icon" href="./favicon.svg?v=cost-route" type="image/svg+xml">
-  <link rel="stylesheet" href="./style.css?v=cost-route">
-  <link rel="stylesheet" href="./route.css">
+  <script>
+    try {
+      const mode = localStorage.getItem("beyond-the-sticker.theme");
+      if (mode === "light" || mode === "dark") document.documentElement.dataset.theme = mode;
+    } catch {}
+  </script>
+  <link rel="stylesheet" href="./style.css?v=preferences">
+  <link rel="stylesheet" href="./route.css?v=preferences">
   <script src="./model.js?v=cost-route" defer></script>
-  <script src="./app.js?v=cost-route" defer></script>
+  <script src="./i18n.js?v=preferences" defer></script>
+  <script src="./app.js?v=preferences" defer></script>
 </head>
 <body>
   <header class="topbar">
     <div class="shell topbar-inner">
-      <a class="brand" href="#top" aria-label="Beyond the Sticker 首页">
+      <a class="brand" href="#top" aria-label="Beyond the Sticker 首页" data-i18n-attr="aria-label">
         <span class="brand-mark" aria-hidden="true"><i></i><i></i><i></i></span>
         <span class="brand-wordmark">Beyond <span class="brand-light">the</span> Sticker</span>
       </a>
-      <nav aria-label="站内导航">
-        <a class="active-link" href="#calculator">成本计算器</a>
-        <a class="help-link" href="#method">计算说明</a>
+      <nav aria-label="站内导航" data-i18n-attr="aria-label">
+        <a class="active-link" href="#calculator" data-i18n>成本计算器</a>
+        <a class="help-link" href="#method" data-i18n>计算说明</a>
       </nav>
+      <div class="preferences" role="group" aria-label="显示偏好" data-i18n-attr="aria-label">
+        <button type="button" class="preference-button language-toggle" id="language-toggle" aria-label="切换到英文"><span lang="en">EN</span></button>
+        <button type="button" class="preference-button theme-toggle" id="theme-toggle" aria-label="深色模式" aria-pressed="false">
+          <svg class="mode-moon" viewBox="0 0 24 24" aria-hidden="true"><path d="M20.8 15A9 9 0 0 1 9 3.2 9 9 0 1 0 20.8 15Z"/></svg>
+          <svg class="mode-sun" viewBox="0 0 24 24" aria-hidden="true" hidden><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M4.9 4.9l1.4 1.4m11.4 11.4 1.4 1.4m0-14.2-1.4 1.4M6.3 17.7l-1.4 1.4"/></svg>
+        </button>
+      </div>
     </div>
   </header>
 
@@ -34,15 +47,15 @@
           <div class="route-terrain" aria-hidden="true"></div>
           <div class="route-overview">
             <p class="route-scope" id="route-scope"></p>
-            <h1 id="hero-title">车价只是<br><em>开头。</em></h1>
-            <div class="route-methods" role="group" aria-label="选择用车方案">
-              <button type="button" class="route-method" data-route-method="cash" aria-pressed="false">全款</button>
-              <button type="button" class="route-method" data-route-method="finance" aria-pressed="false">贷款</button>
-              <button type="button" class="route-method" data-route-method="lease" aria-pressed="false">租赁</button>
+            <h1 id="hero-title"><span data-i18n>车价只是</span><br> <em data-i18n>开头。</em></h1>
+            <div class="route-methods" role="group" aria-label="选择用车方案" data-i18n-attr="aria-label">
+              <button type="button" class="route-method" data-route-method="cash" aria-pressed="false" data-i18n>全款</button>
+              <button type="button" class="route-method" data-route-method="finance" aria-pressed="false" data-i18n>贷款</button>
+              <button type="button" class="route-method" data-route-method="lease" aria-pressed="false" data-i18n>租赁</button>
             </div>
             <div class="route-total" id="route-total" aria-live="polite"></div>
           </div>
-          <div class="route-canvas" role="group" aria-label="提车到期末的三处费用路标">
+          <div class="route-canvas" role="group" aria-label="提车到期末的三处费用路标" data-i18n-attr="aria-label">
             <svg class="route-lines" viewBox="0 0 640 394" preserveAspectRatio="none" aria-hidden="true">
               <defs><path id="route-track" d="M -30 348 C 22 337 32 300 92 291 C 156 283 197 329 251 288 C 286 263 259 230 306 197 C 343 171 375 218 413 201 C 469 175 462 120 518 104 C 556 93 581 128 665 66" /></defs>
               <use href="#route-track" class="road-shadow" /><use href="#route-track" class="road-border" /><use href="#route-track" class="road-asphalt" /><use href="#route-track" class="road-dash" />
@@ -55,18 +68,18 @@
         </div>
         <div class="route-bottom">
           <div class="route-detail" id="route-cost-details" aria-live="polite"></div>
-          <dl class="route-account" id="route-account" aria-label="成本结算"></dl>
+          <dl class="route-account" id="route-account" aria-label="成本结算" data-i18n-attr="aria-label"></dl>
         </div>
       </section>
     </div>
 
-    <section class="workspace" id="calculator" aria-label="车辆真实成本计算器">
+    <section class="workspace" id="calculator" aria-label="车辆真实成本计算器" data-i18n-attr="aria-label">
       <aside class="settings panel" aria-labelledby="settings-title">
         <div class="settings-top">
           <div>
-            <h2 id="settings-title">测算参数</h2>
+            <h2 id="settings-title" data-i18n>测算参数</h2>
           </div>
-          <button class="reset" type="button" id="reset"><span aria-hidden="true">↺</span> 重置</button>
+          <button class="reset" type="button" id="reset"><span aria-hidden="true">↺</span> <span data-i18n>重置</span></button>
         </div>
         <form id="inputs" novalidate></form>
         <p class="storage" id="storage-status">参数保存在此浏览器</p>
@@ -75,7 +88,7 @@
       <div class="results" aria-labelledby="results-title">
         <div class="results-heading">
           <div>
-            <h2 id="results-title">方案对比</h2>
+            <h2 id="results-title" data-i18n>方案对比</h2>
           </div>
           <p id="scope" class="scope"></p>
         </div>
@@ -86,11 +99,11 @@
         <section class="panel chart-panel" aria-labelledby="chart-title">
           <div class="chart-top">
             <div>
-              <h3 id="chart-title">成本构成</h3>
+              <h3 id="chart-title" data-i18n>成本构成</h3>
             </div>
-            <div class="toggle" role="group" aria-label="成本显示单位">
-              <button type="button" data-view="total" aria-pressed="true">全期</button>
-              <button type="button" data-view="monthly" aria-pressed="false">月均</button>
+            <div class="toggle" role="group" aria-label="成本显示单位" data-i18n-attr="aria-label">
+              <button type="button" data-view="total" aria-pressed="true" data-i18n>全期</button>
+              <button type="button" data-view="monthly" aria-pressed="false" data-i18n>月均</button>
             </div>
           </div>
           <ul class="legend" id="legend"></ul>
@@ -101,32 +114,32 @@
         <section class="panel details-panel" aria-labelledby="details-title">
           <div class="chart-top">
             <div>
-              <h3 id="details-title">费用与现金流明细</h3>
-              <p>金额以美元计，四舍五入至整数。</p>
+              <h3 id="details-title" data-i18n>费用与现金流明细</h3>
+              <p data-i18n>金额以美元计，四舍五入至整数。</p>
             </div>
           </div>
-          <div class="table-wrap" tabindex="0" aria-label="三方案费用明细，可横向滚动">
+          <div class="table-wrap" tabindex="0" aria-label="三方案费用明细，可横向滚动" data-i18n-attr="aria-label">
             <table id="details"></table>
           </div>
         </section>
 
         <details class="panel method" id="method">
-          <summary>计算说明</summary>
+          <summary data-i18n>计算说明</summary>
           <div class="method-copy">
-            <h3>真实成本与资金时间价值</h3>
-            <p>真实总成本是比较期内每笔净支出按年化资金回报率折算到期末后的总和。机会成本是期末值与名义净支出的差额。运行费用均摊到每个月末，资金回报率设为 0% 时显示名义成本。</p>
-            <h3>全款与贷款</h3>
-            <p>买车净成本由成交价减优惠和期末卖车收入，再加上税费与用车支出得到。购车税按优惠前的成交价计算。贷款按输入利率固定月供，购车税费与贷款费用计入贷款本金，首付先抵扣总价。比较期早于还清日时，期末卖车收入先抵扣剩余本金。</p>
-            <h3>租赁</h3>
-            <p>模型假定租约结束后还车。签约支付租赁首付、签约费和首期月租，后续月租在每期开始支付。使用未税月租报价时，融资费包含在租金中。用残值和 Money Factor 估算时，明细会单独显示融资费。</p>
-            <p>超过一份租约时按相同参数续租。完整租约结算退车费、超里程费与预估磨损费。在租约中途结束时，提前解约结清额应包含剩余合同义务和所有退车相关费用，但应扣除已经计入的当期及之前付款。</p>
-            <h3>税费与里程</h3>
-            <p>税费以你填入的报价和税率为准。租赁可按月租计税、在签约时预缴，或手填每份租约的全部税额。若购车税基不同，可用有效税率（实际税额 ÷ 成交价）使模型匹配报价。首年注册费若已包含在年度注册支出中，购车杂费请填扣除该费用的金额。</p>
+            <h3 data-i18n>真实成本与资金时间价值</h3>
+            <p data-i18n>真实总成本是比较期内每笔净支出按年化资金回报率折算到期末后的总和。机会成本是期末值与名义净支出的差额。运行费用均摊到每个月末，资金回报率设为 0% 时显示名义成本。</p>
+            <h3 data-i18n>全款与贷款</h3>
+            <p data-i18n>买车净成本由成交价减优惠和期末卖车收入，再加上税费与用车支出得到。购车税按优惠前的成交价计算。贷款按输入利率固定月供，购车税费与贷款费用计入贷款本金，首付先抵扣总价。比较期早于还清日时，期末卖车收入先抵扣剩余本金。</p>
+            <h3 data-i18n>租赁</h3>
+            <p data-i18n>模型假定租约结束后还车。签约支付租赁首付、签约费和首期月租，后续月租在每期开始支付。使用未税月租报价时，融资费包含在租金中。用残值和 Money Factor 估算时，明细会单独显示融资费。</p>
+            <p data-i18n>超过一份租约时按相同参数续租。完整租约结算退车费、超里程费与预估磨损费。在租约中途结束时，提前解约结清额应包含剩余合同义务和所有退车相关费用，但应扣除已经计入的当期及之前付款。</p>
+            <h3 data-i18n>税费与里程</h3>
+            <p data-i18n>税费以你填入的报价和税率为准。租赁可按月租计税、在签约时预缴，或手填每份租约的全部税额。若购车税基不同，可用有效税率（实际税额 ÷ 成交价）使模型匹配报价。首年注册费若已包含在年度注册支出中，购车杂费请填扣除该费用的金额。</p>
           </div>
         </details>
       </div>
     </section>
-    <footer class="footer"><span>Beyond the Sticker · 用车总账</span><span>USD · 英里 / 加仑</span></footer>
+    <footer class="footer"><span data-i18n>Beyond the Sticker · 用车总账</span><span data-i18n>USD · 英里 / 加仑</span></footer>
   </main>
 </body>
 </html>

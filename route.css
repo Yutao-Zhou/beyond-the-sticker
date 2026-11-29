@@ -25,6 +25,7 @@
 #sticker-cost-route .route-overview { padding: 33px 12px 26px 26px; align-self: center; z-index: 1; min-width: 0; }
 #sticker-cost-route .route-scope { font: 620 12px/1.4 Consolas, "Microsoft YaHei UI", ui-monospace, monospace; color: var(--map-muted); }
 #sticker-cost-route .route-overview h1 { font-size: clamp(34px, 5.65vw, 64px); font-weight: 850; line-height: .98; letter-spacing: -.09em; margin-top: 12px; }
+:root[lang="en"] #sticker-cost-route .route-overview h1 { font-size: clamp(30px, 4.5vw, 52px); letter-spacing: -.062em; }
 #sticker-cost-route .route-overview h1 em { color: var(--glow); font-style: normal; }
 #sticker-cost-route .route-methods { display: flex; width: max-content; max-width: 100%; margin-top: 23px; border: 1px solid var(--map-line); border-radius: 8px; padding: 3px; gap: 2px; background: #112020; }
 #sticker-cost-route .route-method { border: 0; background: transparent; padding: 7px 11px; min-height: 35px; border-radius: 5px; color: var(--map-muted); cursor: pointer; font-size: 13px !important; font-weight: 690 !important; white-space: nowrap; }
@@ -50,7 +51,7 @@
 #sticker-cost-route .route-pin::after { content: ''; position: absolute; width: 1px; height: 14px; top: -16px; left: 4px; background: #7db4a1; }
 #sticker-cost-route .route-sign { position: absolute; left: 0; bottom: 18px; transform: translateX(var(--label-shift)); width: clamp(92px, 14vw, 149px); min-height: 56px; display: grid; align-content: center; text-align: left; padding: 7px 10px; border-radius: 8px; border: 1px solid #57746d; background: #112423; box-shadow: 0 7px 17px #0004; color: var(--map-text); cursor: pointer; }
 #sticker-cost-route .route-sign[aria-pressed="true"] { background: #17332b; border-color: var(--glow); box-shadow: 0 0 18px #a6ffd825; }
-#sticker-cost-route .route-sign span { color: var(--map-muted); font-size: 11px; line-height: 1.2; white-space: nowrap; }
+#sticker-cost-route .route-sign span { color: var(--map-muted); font-size: 11px; line-height: 1.2; overflow-wrap: anywhere; }
 #sticker-cost-route .route-sign strong { margin-top: 4px; display: block; font: 750 clamp(13px, 2.1vw, 22px)/1.05 Consolas, "Microsoft YaHei UI", ui-monospace, monospace; letter-spacing: -.047em; overflow-wrap: anywhere; }
 #sticker-cost-route .route-sign[aria-pressed="true"] strong { color: var(--glow); }
 #sticker-cost-route .route-bottom { display: grid; grid-template-columns: minmax(0,1.55fr) minmax(190px,.45fr); gap: 20px; padding: 16px 26px 19px; border-top: 1px solid var(--rule); }

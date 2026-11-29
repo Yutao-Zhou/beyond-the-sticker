@@ -28,6 +28,9 @@
   scroll-behavior: smooth;
 }
 
+:root[data-theme="light"] { color-scheme: light; }
+:root[data-theme="dark"] { color-scheme: dark; }
+
 *, *::before, *::after { box-sizing: border-box; }
 [hidden] { display: none !important; }
 body { margin: 0; color: var(--ink); background: var(--page); font-size: 1rem; }
@@ -41,8 +44,9 @@ h1, h2, h3, p { margin: 0; }
 
 .shell { width: min(1224px, calc(100% - 72px)); margin-inline: auto; }
 .topbar { border-bottom: 1px solid var(--line); background: var(--paper); }
-.topbar-inner { min-height: 70px; display: flex; align-items: center; justify-content: space-between; gap: 20px; }
+.topbar-inner { min-height: 70px; display: grid; grid-template-columns: minmax(0, 1fr) auto auto; grid-template-areas: "brand navigation preferences"; align-items: center; gap: 15px; }
 .brand { display: inline-flex; align-items: center; gap: 10px; font-size: 1.22rem; font-weight: 800; letter-spacing: -.05em; white-space: nowrap; }
+.topbar .brand { grid-area: brand; justify-self: start; }
 .brand-light { font-weight: 550; }
 .brand-mark { width: 32px; height: 32px; background: var(--brand-fill); border-radius: 9px; display: inline-flex; align-items: flex-end; justify-content: center; gap: 3px; padding-bottom: 7px; }
 .brand-mark i { width: 3px; height: 6px; border-radius: 1px; background: #16352a; }
@@ -50,9 +54,14 @@ h1, h2, h3, p { margin: 0; }
 .brand-mark i:nth-child(3) { height: 17px; }
 .brand-mark { flex-shrink: 0; }
 nav { display: flex; gap: 8px; align-items: center; font-size: .875rem; font-weight: 650; }
+.topbar nav { grid-area: navigation; }
 nav a { padding: 9px 14px; border-radius: 8px; white-space: nowrap; }
 nav a:hover, .active-link { background: var(--line); }
 .help-link { color: var(--muted); }
+.preferences { grid-area: preferences; display: flex; align-items: center; justify-self: end; gap: 6px; }
+.preference-button { display: grid; place-items: center; min-width: 41px; min-height: 38px; padding: 0 8px; border: 1px solid var(--line); border-radius: 8px; color: var(--ink); background: var(--raised); font-size: .875rem; font-weight: 740; }
+.preference-button:hover, .preference-button[aria-pressed="true"] { color: var(--accent); border-color: var(--selected-line); background: var(--selected); }
+.theme-toggle svg { width: 17px; height: 17px; fill: none; stroke: currentColor; stroke-width: 1.65; stroke-linecap: round; stroke-linejoin: round; }
 
 
 .workspace { display: grid; grid-template-columns: 316px minmax(0, 1fr); gap: 26px; align-items: start; margin-top: 28px; scroll-margin-top: 18px; }
@@ -73,6 +82,7 @@ summary::-webkit-details-marker { display: none; }
 .config summary::after, .method summary::after { content: ''; width: 7px; height: 7px; margin-left: auto; flex: 0 0 auto; border-right: 1.5px solid var(--muted); border-bottom: 1.5px solid var(--muted); transform: rotate(45deg); transition: transform .18s ease; }
 details[open] > summary::after { transform: translateY(2px) rotate(225deg); }
 .config-code { color: var(--muted); margin-left: 2px; font-weight: 550; font-size: .76rem; }
+:root[lang="en"] .config-code { display: none; }
 .field-grid { display: grid; grid-template-columns: minmax(0,1fr) minmax(0,1fr); gap: 14px 10px; padding: 3px 21px 19px; }
 .field { min-width: 0; display: flex; flex-direction: column; gap: 6px; }
 .field.full { grid-column: 1 / -1; }
@@ -134,13 +144,13 @@ details[open] > summary::after { transform: translateY(2px) rotate(225deg); }
 .part-operations { --segment: var(--operations); }
 .part-taxes { --segment: var(--taxes); }
 .chart { display: grid; gap: 12px; }
-.chart-row { display: grid; grid-template-columns: 43px minmax(0, 1fr) minmax(75px, auto); gap: 9px; align-items: center; font-size: .875rem; }
+.chart-row { display: grid; grid-template-columns: 52px minmax(0, 1fr) minmax(75px, auto); gap: 9px; align-items: center; font-size: .875rem; }
 .chart-label { color: var(--ink); font-weight: 690; }
 .bar { display: flex; gap: 2px; height: 20px; border-radius: 5px; overflow: hidden; background: var(--raised); }
 .bar-segment { background: var(--segment); min-width: 0; }
 .chart-value { text-align: right; font-weight: 740; font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
 .chart-note { margin-top: 14px; }
-.chart-axis { margin: 1px 84px 0 52px; display: flex; justify-content: space-between; color: var(--muted); font-size: .76rem; font-variant-numeric: tabular-nums; }
+.chart-axis { margin: 1px 84px 0 61px; display: flex; justify-content: space-between; color: var(--muted); font-size: .76rem; font-variant-numeric: tabular-nums; }
 .table-wrap { margin-top: 13px; overflow-x: auto; }
 table { min-width: 500px; width: 100%; border-collapse: collapse; font-size: .875rem; font-variant-numeric: tabular-nums; }
 th, td { padding: 9px 11px; border-bottom: 1px solid var(--line); text-align: right; }
@@ -172,9 +182,14 @@ tbody tr.group-start th, tbody tr.group-start td { border-top: 2px solid var(--l
   .field.full { grid-column: span 2; }
   .results-heading { min-height: 0; }
 }
+@media (max-width: 640px) {
+  .topbar-inner { min-height: 0; grid-template-columns: minmax(0, 1fr) auto; grid-template-areas: "brand preferences" "navigation navigation"; gap: 3px 8px; padding-block: 8px 6px; }
+  .topbar .brand { min-width: 0; }
+  .preferences button { min-height: 42px; min-width: 42px; }
+}
 @media (max-width: 520px) {
   .shell { width: calc(100% - 26px); }
-  .topbar-inner { min-height: 60px; gap: 6px; }
+  .topbar-inner { gap: 3px 6px; }
   .brand { gap: 6px; font-size: 1.07rem; }
   .brand-mark { width: 28px; height: 28px; padding-bottom: 5px; }
   nav { gap: 0; }
@@ -191,8 +206,8 @@ tbody tr.group-start th, tbody tr.group-start td { border-top: 2px solid var(--l
   .card-extra { justify-content: end; text-align: right; margin: 3px 0 0; padding: 0; border: 0; }
   .unavailable { grid-column: 1 / -1; margin-top: 3px; }
   .chart-panel, .details-panel { padding: 15px 12px; }
-  .chart-row { grid-template-columns: 33px minmax(0, 1fr) minmax(65px, auto); gap: 6px; }
-  .chart-axis { margin-inline: 39px 71px; }
+  .chart-row { grid-template-columns: 50px minmax(0, 1fr) minmax(65px, auto); gap: 6px; }
+  .chart-axis { margin-inline: 56px 71px; }
 }
 @media (max-width: 365px) {
   .brand-wordmark { max-width: 90px; white-space: normal; line-height: 1.05; }
