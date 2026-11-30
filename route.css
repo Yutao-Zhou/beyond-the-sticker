@@ -41,7 +41,9 @@
 #sticker-cost-route .route-canvas { position: relative; min-width: 0; aspect-ratio: 1120 / 498; background: var(--route-image) center / 100% 100% no-repeat; }
 #sticker-cost-route .route-canvas::before { content: ''; position: absolute; inset: 0; pointer-events: none; background: linear-gradient(90deg, var(--overview-scrim) 0%, color-mix(in srgb, var(--overview-scrim) 92%, transparent) 20%, transparent 58%); }
 #sticker-cost-route .route-lines { position: absolute; width: 100%; height: 100%; inset: 0; overflow: visible; pointer-events: none; }
-#sticker-cost-route .road-progress { fill: none; stroke: var(--glow); stroke-width: 2.4; stroke-dasharray: var(--trip-progress, 0) 100; stroke-linecap: round; vector-effect: non-scaling-stroke; filter: drop-shadow(0 0 4px #154735); }
+#sticker-cost-route .road-progress { fill: none; stroke: var(--glow); stroke-width: 2.4; stroke-linecap: round; vector-effect: non-scaling-stroke; filter: drop-shadow(0 0 4px #154735); }
+#sticker-cost-route .route-lines[data-stop="start"] .road-progress,
+#sticker-cost-route .route-lines[data-stop="drive"] [data-segment="end"] { display: none; }
 #sticker-cost-route .route-point { position: absolute; left: var(--point-x); top: var(--point-y); z-index: 2; }
 #sticker-cost-route .route-point:is(.is-active,:focus-within) { z-index: 3; }
 #sticker-cost-route .route-pin { position: absolute; left: 0; top: 0; width: 12px; height: 12px; border-radius: 50%; border: 2px solid var(--glow); transform: translate(-50%,-50%); background: #15302a; }

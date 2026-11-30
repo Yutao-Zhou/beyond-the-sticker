@@ -169,27 +169,15 @@ let result;
 let view = "total";
 let routeStop = "drive";
 const routeSigns = [...document.querySelectorAll("[data-route-stop]")];
-const routeProgress = byId("route-progress");
-const { width: routeWidth, height: routeHeight } = routeProgress.ownerSVGElement.viewBox.baseVal;
-const routeLength = routeProgress.getTotalLength();
-const completion = Object.fromEntries(routeSigns.map((button) => {
+const routeMap = byId("route-map");
+const { width: routeWidth, height: routeHeight } = routeMap.viewBox.baseVal;
+for (const button of routeSigns) {
   const marker = button.parentElement;
   const x = Number(marker.dataset.x);
   const y = Number(marker.dataset.y);
   marker.style.setProperty("--point-x", `${x / routeWidth * 100}%`);
   marker.style.setProperty("--point-y", `${y / routeHeight * 100}%`);
-  let closestDistance = Infinity;
-  let closestPercent = 0;
-  for (let step = 0; step <= 400; step++) {
-    const point = routeProgress.getPointAtLength(routeLength * step / 400);
-    const distance = (point.x - x) ** 2 + (point.y - y) ** 2;
-    if (distance < closestDistance) {
-      closestDistance = distance;
-      closestPercent = step / 4;
-    }
-  }
-  return [button.dataset.routeStop, closestPercent];
-}));
+}
 
 const routeLabels = {
   purchase: "购车净价", purchaseTax: "购车销售税", purchaseFees: "购车杂费", loanDown: "贷款首付",
@@ -227,7 +215,7 @@ function renderRoute() {
     sign.setAttribute("aria-label", `${t(names[key])}${isEnglish() ? ", " : "，"}${t(value < -0.005 ? "净回收" : "净支出")} ${routeAmount(Math.abs(value))}`);
     sign.innerHTML = `<span>${t(names[key])}</span><strong>${routeAmount(value)}</strong>`;
   }
-  routeProgress.style.setProperty("--trip-progress", completion[routeStop]);
+  routeMap.dataset.stop = routeStop;
   byId("route-total").innerHTML = `<span>${t("全期真实成本")}</span><b>${routeAmount(item.total)}</b><small>${t("等效月均")} ${routeAmount(item.monthly)}</small>`;
   const detail = item.timeline[routeStop];
   const period = { start: t("第 0 月"), drive: translate("第 1–{count} 月", { count: months }), end: t("比较期末") }[routeStop];
