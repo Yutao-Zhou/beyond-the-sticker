@@ -31,4 +31,4 @@ node --test
 
 ## 页首图像
 
-`golden-hills-day.jpg` 和 `golden-hills-night.jpg` 是由 ImageGen 生成的加州金色丘陵公路日夜图。两张图使用同一视角和道路走向，随网站的浅色或深色模式切换。费用路标沿照片里的公路放置，提车位置在远处弯道。
+`golden-hills-day.jpg` 和 `golden-hills-night.jpg` 是由 ImageGen 生成的加州金色丘陵公路日夜图。两张图使用同一视角和道路走向，随网站的浅色或深色模式切换。费用路标沿照片里的公路放置，提车在近处，期末在远处弯道。

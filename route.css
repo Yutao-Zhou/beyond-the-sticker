@@ -48,8 +48,8 @@
 #sticker-cost-route .route-point.is-active .route-pin { background: var(--glow); box-shadow: 0 0 0 5px #a6ffd838, 0 0 14px var(--glow); }
 #sticker-cost-route .route-pin::after { content: ''; position: absolute; width: 1px; height: 9px; left: 4px; bottom: 8px; background: #b8ead4; }
 #sticker-cost-route .route-sign { position: absolute; left: -6px; bottom: 12px; transform: translateX(-92%); width: clamp(86px, 16cqw, 140px); min-height: 49px; display: grid; align-content: center; text-align: left; padding: 6px 9px; border-radius: 8px; border: 1px solid #57746d; background: #112423; box-shadow: 0 7px 17px #0004; color: var(--map-text); cursor: pointer; }
-#sticker-cost-route .route-at-start .route-sign { top: -22px; bottom: auto; left: -12px; transform: translateX(-100%); }
-#sticker-cost-route .route-at-start .route-pin::after { left: -10px; bottom: 3px; width: 10px; height: 1px; }
+#sticker-cost-route .route-at-end .route-sign { top: -22px; bottom: auto; left: -12px; transform: translateX(-100%); }
+#sticker-cost-route .route-at-end .route-pin::after { left: -10px; bottom: 3px; width: 10px; height: 1px; }
 #sticker-cost-route .route-at-drive .route-sign { top: 12px; bottom: auto; left: 0; transform: translateX(-64%); }
 #sticker-cost-route .route-at-drive .route-pin::after { bottom: auto; top: 8px; }
 #sticker-cost-route .route-sign[aria-pressed="true"] { background: #17332b; border-color: var(--glow); box-shadow: 0 0 18px #a6ffd825; }
@@ -85,7 +85,7 @@
 @container (max-width: 420px) {
   #sticker-cost-route .route-canvas { min-height: 154px; }
   #sticker-cost-route .route-sign { width: 78px; min-height: 43px; padding: 4px 5px; }
-  #sticker-cost-route .route-at-start .route-sign { left: -4px; }
+  #sticker-cost-route .route-at-end .route-sign { left: -4px; }
   #sticker-cost-route .route-sign strong { margin-top: 3px; font-size: clamp(12px, 4cqw, 15px); }
   #sticker-cost-route .route-bottom { grid-template-columns: minmax(0,1fr); }
   #sticker-cost-route .route-account { gap: 5px; }
