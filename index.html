@@ -15,10 +15,10 @@
     } catch {}
   </script>
   <link rel="stylesheet" href="./style.css?v=plan-views">
-  <link rel="stylesheet" href="./route.css?v=plan-views">
+  <link rel="stylesheet" href="./route.css?v=golden-hills">
   <script src="./model.js?v=cost-route" defer></script>
   <script src="./i18n.js?v=plan-views" defer></script>
-  <script src="./app.js?v=plan-views" defer></script>
+  <script src="./app.js?v=golden-hills" defer></script>
   <script src="./privacy.js?v=shared-analytics" defer></script>
 </head>
 <body>
@@ -67,21 +67,18 @@
       <section id="sticker-cost-route" aria-labelledby="hero-title">
         <div class="route-product">
           <div class="route-journey">
-            <div class="route-terrain" aria-hidden="true"></div>
             <div class="route-overview">
               <p class="route-scope" id="route-scope"></p>
               <h2 id="hero-title"></h2>
               <div class="route-total" id="route-total" aria-live="polite"></div>
             </div>
             <div class="route-canvas" role="group" aria-label="提车到期末的三处费用路标" data-i18n-attr="aria-label">
-              <svg class="route-lines" viewBox="0 0 640 394" preserveAspectRatio="none" aria-hidden="true">
-                <defs><path id="route-track" d="M -30 348 C 22 337 32 300 92 291 C 156 283 197 329 251 288 C 286 263 259 230 306 197 C 343 171 375 218 413 201 C 469 175 462 120 518 104 C 556 93 581 128 665 66" /></defs>
-                <use href="#route-track" class="road-shadow" /><use href="#route-track" class="road-border" /><use href="#route-track" class="road-asphalt" /><use href="#route-track" class="road-dash" />
-                <path class="road-progress" pathLength="100" id="route-progress" d="M -30 348 C 22 337 32 300 92 291 C 156 283 197 329 251 288 C 286 263 259 230 306 197 C 343 171 375 218 413 201 C 469 175 462 120 518 104 C 556 93 581 128 665 66" />
+              <svg class="route-lines" viewBox="0 0 1120 498" preserveAspectRatio="none" aria-hidden="true">
+                <path class="road-progress" pathLength="100" id="route-progress" d="M 878 155 C 875 166 752 176 753 190 C 754 211 949 215 950 248 C 951 279 818 288 710 319 C 633 341 581 373 534 413" />
               </svg>
-              <div class="route-point route-at-start"><span class="route-pin" aria-hidden="true"></span><button type="button" class="route-sign" data-route-stop="start" aria-pressed="false" aria-controls="route-cost-details"></button></div>
-              <div class="route-point route-at-drive"><span class="route-pin" aria-hidden="true"></span><button type="button" class="route-sign" data-route-stop="drive" aria-pressed="true" aria-controls="route-cost-details"></button></div>
-              <div class="route-point route-at-end"><span class="route-pin" aria-hidden="true"></span><button type="button" class="route-sign" data-route-stop="end" aria-pressed="false" aria-controls="route-cost-details"></button></div>
+              <div class="route-point route-at-start" data-x="878" data-y="155"><span class="route-pin" aria-hidden="true"></span><button type="button" class="route-sign" data-route-stop="start" aria-pressed="false" aria-controls="route-cost-details"></button></div>
+              <div class="route-point route-at-drive" data-x="950" data-y="248"><span class="route-pin" aria-hidden="true"></span><button type="button" class="route-sign" data-route-stop="drive" aria-pressed="true" aria-controls="route-cost-details"></button></div>
+              <div class="route-point route-at-end" data-x="534" data-y="413"><span class="route-pin" aria-hidden="true"></span><button type="button" class="route-sign" data-route-stop="end" aria-pressed="false" aria-controls="route-cost-details"></button></div>
             </div>
           </div>
           <div class="route-bottom">

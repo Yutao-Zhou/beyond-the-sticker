@@ -170,9 +170,14 @@ let view = "total";
 let routeStop = "drive";
 const routeSigns = [...document.querySelectorAll("[data-route-stop]")];
 const routeProgress = byId("route-progress");
-const routePoints = { start: [92, 291], drive: [306, 197], end: [518, 104] };
+const { width: routeWidth, height: routeHeight } = routeProgress.ownerSVGElement.viewBox.baseVal;
 const routeLength = routeProgress.getTotalLength();
-const completion = Object.fromEntries(Object.entries(routePoints).map(([key, [x, y]]) => {
+const completion = Object.fromEntries(routeSigns.map((button) => {
+  const marker = button.parentElement;
+  const x = Number(marker.dataset.x);
+  const y = Number(marker.dataset.y);
+  marker.style.setProperty("--point-x", `${x / routeWidth * 100}%`);
+  marker.style.setProperty("--point-y", `${y / routeHeight * 100}%`);
   let closestDistance = Infinity;
   let closestPercent = 0;
   for (let step = 0; step <= 400; step++) {
@@ -183,7 +188,7 @@ const completion = Object.fromEntries(Object.entries(routePoints).map(([key, [x,
       closestPercent = step / 4;
     }
   }
-  return [key, closestPercent];
+  return [button.dataset.routeStop, closestPercent];
 }));
 
 const routeLabels = {
