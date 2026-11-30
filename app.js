@@ -2,7 +2,8 @@
 
 const { defaults, calculate } = window.AutoLedger;
 const { isEnglish, t, message: translate, note: translateNote, apply: translatePage } = window.StickerLanguage;
-const storageKey = "autoledger.estimate.v1";
+const storageKey = "beyond-the-sticker.plans.v2";
+const legacyStorageKey = "autoledger.estimate.v1";
 const languageKey = "beyond-the-sticker.language";
 const themeKey = "beyond-the-sticker.theme";
 const byId = (id) => document.getElementById(id);
@@ -12,7 +13,7 @@ const darkPreference = window.matchMedia("(prefers-color-scheme: dark)");
 const languageToggle = byId("language-toggle");
 const themeToggle = byId("theme-toggle");
 let storageStatus = "参数保存在此浏览器";
-let invalidFields = [];
+const invalidFields = { cash: [], finance: [], lease: [], compare: [] };
 const money = new Intl.NumberFormat("en-US", { style: "currency", currency: "USD", maximumFractionDigits: 0 });
 const preciseMoney = new Intl.NumberFormat("en-US", { style: "currency", currency: "USD", minimumFractionDigits: 2, maximumFractionDigits: 2 });
 const number = new Intl.NumberFormat("en-US", { maximumFractionDigits: 1 });
@@ -33,55 +34,24 @@ const parts = {
 const dollar = (key, label, extra = {}) => ({ key, label, unit: "$", min: 0, max: 10000000, ...extra });
 const numeric = (key, label, unit, min, max, extra = {}) => ({ key, label, unit, min, max, ...extra });
 const select = (key, label, options, extra = {}) => ({ key, label, options, ...extra });
-const groups = [
-  {
-    title: "车辆与使用", open: true,
-    fields: [
-      dollar("price", "购车成交价"), dollar("resale", "期末卖车价"),
-      numeric("months", "比较期", "月", 1, 120, { whole: true }), numeric("miles", "年行驶里程", "mi", 0, 200000, { whole: true }),
-      numeric("capitalRate", "年化资金回报率", "%", 0, 100, { full: true, hint: "用于计算现金支出的机会成本，可填 0%。" }),
-    ],
-  },
-  {
-    title: "购车税费", english: "Cash & Finance",
-    fields: [
-      numeric("purchaseTax", "购车销售税率", "%", 0, 100), dollar("purchaseFees", "一次性购车杂费"),
-      dollar("purchaseRebate", "购车优惠", { full: true, hint: "适用于全款和贷款。默认以优惠前的成交价为税基。" }),
-    ],
-  },
-  {
-    title: "贷款参数", english: "Finance",
-    fields: [
-      dollar("down", "贷款首付"), numeric("apr", "贷款利率 APR", "%", 0, 100),
-      numeric("loanTerm", "贷款期", "月", 1, 120, { whole: true }), dollar("loanFees", "贷款手续费"),
-    ],
-  },
-  {
-    title: "租赁参数", english: "Lease",
-    fields: [
-      select("leaseMode", "月租输入方式", { quote: "填写经销商报价", estimate: "用残值和 Money Factor 估算" }, { full: true }),
-      numeric("leaseTerm", "单次租期", "月", 1, 120, { whole: true }), dollar("leaseDown", "租赁首付"),
-      dollar("leasePayment", "未税月租", { full: true, when: ["leaseMode", "quote"], hint: "签约费、首付和税单独填写。首期月租自动计入签约支付。" }),
-      dollar("msrp", "厂家建议零售价", { when: ["leaseMode", "estimate"] }),
-      numeric("residual", "合约残值率", "%", 0, 100, { when: ["leaseMode", "estimate"] }),
-      numeric("moneyFactor", "Money Factor", "", 0, 0.1, { full: true, when: ["leaseMode", "estimate"], hint: "估算用成交价减租赁首付计算调整后资本化成本。" }),
-      dollar("acquisition", "签约费"), dollar("disposition", "退车费"),
-      select("leaseTaxTiming", "租赁计税方式", { monthly: "月租按月计税", upfront: "签约时预缴月租税", manual: "填写整份租约税额" }, { full: true }),
-      numeric("leaseTax", "租赁销售税率", "%", 0, 100, { full: true, when: ["leaseTaxTiming", ["monthly", "upfront"]], hint: "租赁首付的税在签约时支付。" }),
-      dollar("leaseFixedTax", "单份租约总税额", { full: true, when: ["leaseTaxTiming", "manual"], hint: "以报价为准，计入签约支出。" }),
-      numeric("leaseMiles", "每年包含里程", "mi", 0, 200000, { whole: true }),
-      dollar("overage", "超里程费 / mi"),
-      dollar("leaseWear", "退车磨损预估"),
-      dollar("exitFee", "提前解约结清额", { full: true, optional: true, hint: "仅用于比较期在租约中途结束的情况。输入 0 表示无结清额。" }),
-    ],
-  },
+const purchaseDetails = {
+  title: "车价与残值", open: true,
+  fields: [dollar("price", "购车成交价"), dollar("resale", "期末卖车价")],
+};
+const purchaseCosts = {
+  title: "购车税费",
+  fields: [
+    numeric("purchaseTax", "购车销售税率", "%", 0, 100), dollar("purchaseFees", "一次性购车杂费"),
+    dollar("purchaseRebate", "购车优惠", { full: true, hint: "默认以优惠前的成交价为税基。" }),
+  ],
+};
+const operatingCosts = [
   {
     title: "保险、保养与注册",
     fields: [
       dollar("insurance", "年保险"), dollar("maintenance", "年保养与维修"),
       dollar("registration", "年注册费"), dollar("ownershipTax", "年车辆持有税"),
-      dollar("leaseInsurance", "租赁年保险", { optional: true }), dollar("leaseMaintenance", "租赁年保养", { optional: true }),
-      dollar("other", "年其他费用", { full: true, hint: "可填停车、过路费等。租赁保险或保养留空时沿用通用金额。" }),
+      dollar("other", "年其他费用", { full: true, hint: "可填停车、过路费等。" }),
     ],
   },
   {
@@ -95,51 +65,109 @@ const groups = [
     ],
   },
 ];
+const groups = {
+  cash: [purchaseDetails, purchaseCosts, ...operatingCosts],
+  finance: [
+    purchaseDetails,
+    { title: "贷款参数", open: true, fields: [
+      dollar("down", "贷款首付"), numeric("apr", "贷款利率 APR", "%", 0, 100),
+      numeric("loanTerm", "贷款期", "月", 1, 120, { whole: true }), dollar("loanFees", "贷款手续费"),
+    ] },
+    purchaseCosts, ...operatingCosts,
+  ],
+  lease: [
+    { title: "租赁参数", open: true, fields: [
+      select("leaseMode", "月租输入方式", { quote: "填写经销商报价", estimate: "用残值和 Money Factor 估算" }, { full: true }),
+      numeric("leaseTerm", "单次租期", "月", 1, 120, { whole: true }), dollar("leaseDown", "租赁首付"),
+      dollar("leasePayment", "未税月租", { full: true, when: ["leaseMode", "quote"], hint: "签约费、首付和税单独填写。首期月租自动计入签约支付。" }),
+      dollar("price", "租赁议定车价", { when: ["leaseMode", "estimate"] }),
+      dollar("msrp", "厂家建议零售价", { when: ["leaseMode", "estimate"] }),
+      numeric("residual", "合约残值率", "%", 0, 100, { when: ["leaseMode", "estimate"] }),
+      numeric("moneyFactor", "Money Factor", "", 0, 0.1, { full: true, when: ["leaseMode", "estimate"], hint: "估算用成交价减租赁首付计算调整后资本化成本。" }),
+    ] },
+    { title: "租赁税费", fields: [
+      dollar("acquisition", "签约费"), dollar("disposition", "退车费"),
+      select("leaseTaxTiming", "租赁计税方式", { monthly: "月租按月计税", upfront: "签约时预缴月租税", manual: "填写整份租约税额" }, { full: true }),
+      numeric("leaseTax", "租赁销售税率", "%", 0, 100, { full: true, when: ["leaseTaxTiming", ["monthly", "upfront"]], hint: "租赁首付的税在签约时支付。" }),
+      dollar("leaseFixedTax", "单份租约总税额", { full: true, when: ["leaseTaxTiming", "manual"], hint: "以报价为准，计入签约支出。" }),
+    ] },
+    { title: "里程限制与还车", fields: [
+      numeric("leaseMiles", "每年包含里程", "mi", 0, 200000, { whole: true }), dollar("overage", "超里程费 / mi"),
+      dollar("leaseWear", "退车磨损预估"),
+      dollar("exitFee", "提前解约结清额", { full: true, optional: true, hint: "仅用于比较期在租约中途结束的情况。输入 0 表示无结清额。" }),
+    ] },
+    ...operatingCosts,
+  ],
+  compare: [{ fields: [
+    numeric("months", "比较期", "月", 1, 120, { whole: true }), numeric("miles", "年行驶里程", "mi", 0, 200000, { whole: true }),
+    numeric("capitalRate", "年化资金回报率", "%", 0, 100, { full: true, hint: "用于计算现金支出的机会成本，可填 0%。" }),
+  ] }],
+};
+const defaultPage = "cash";
+const fieldsByPage = Object.fromEntries(Object.entries(groups).map(([page, sections]) => [page, sections.flatMap(({ fields }) => fields)]));
+const scenarioPages = Object.keys(methods);
+const controlFor = (page, key) => byId(`${page}-${key}`);
+const isPage = (page) => Object.hasOwn(groups, page);
 
-function fieldMarkup(field) {
+function fieldMarkup(page, field) {
   const { key, label, unit, full, hint, options, min, max, whole, optional } = field;
+  const id = `${page}-${key}`;
   const prefix = unit === "$";
-  const description = hint ? ` aria-describedby="hint-${key}"` : "";
+  const description = hint ? ` aria-describedby="hint-${id}"` : "";
   const control = options
-    ? `<select id="${key}"${description}>${Object.entries(options).map(([value, text]) => `<option value="${value}" data-i18n>${text}</option>`).join("")}</select>`
-    : `<input id="${key}" type="number" inputmode="${whole ? "numeric" : "decimal"}" min="${min}" max="${max}" step="${whole ? 1 : "any"}" ${optional ? 'placeholder="可留空" data-i18n-attr="placeholder"' : "required"}${description}>`;
-  return `<div class="field${full ? " full" : ""}" id="field-${key}">
-    <label for="${key}" data-i18n>${label}</label>
+    ? `<select id="${id}"${description}>${Object.entries(options).map(([value, text]) => `<option value="${value}" data-i18n>${text}</option>`).join("")}</select>`
+    : `<input id="${id}" type="number" inputmode="${whole ? "numeric" : "decimal"}" min="${min}" max="${max}" step="${whole ? 1 : "any"}" ${optional ? 'placeholder="可留空" data-i18n-attr="placeholder"' : "required"}${description}>`;
+  return `<div class="field${full ? " full" : ""}" id="field-${id}">
+    <label for="${id}" data-i18n>${label}</label>
     <div class="field-control">${prefix ? '<span class="unit prefix" aria-hidden="true">$</span>' : ""}${control}${unit && !prefix ? `<span class="unit" aria-hidden="true" data-i18n>${unit}</span>` : ""}</div>
-    ${hint ? `<span class="field-hint" id="hint-${key}" data-i18n>${hint}</span>` : ""}
+    ${hint ? `<span class="field-hint" id="hint-${id}" data-i18n>${hint}</span>` : ""}
   </div>`;
 }
 
-const fields = groups.flatMap((group) => group.fields);
-form.innerHTML = groups.map(({ title, english, open, fields: entries }) => `<details class="config"${open ? " open" : ""}>
-  <summary><span><span data-i18n>${title}</span>${english ? ` <span class="config-code">${english}</span>` : ""}</span></summary>
-  <div class="field-grid">${entries.map(fieldMarkup).join("")}</div>
-</details>`).join("");
+form.innerHTML = Object.entries(groups).map(([page, sections]) => `<div data-settings-page="${page}" hidden>${sections.map(({ title, open, fields }) => {
+  const grid = `<div class="field-grid">${fields.map((field) => fieldMarkup(page, field)).join("")}</div>`;
+  return title ? `<details class="config"${open ? " open" : ""}><summary data-i18n>${title}</summary>${grid}</details>` : grid;
+}).join("")}</div>`).join("");
+const settingsPages = [...form.querySelectorAll("[data-settings-page]")];
+const pageLinks = [...document.querySelectorAll(".calculator-nav [data-page]")];
+const pageTitle = byId("settings-title");
+const resetButton = byId("reset");
+const route = byId("sticker-cost-route");
+const pageNames = { cash: "全款参数", finance: "贷款方案参数", lease: "租赁方案参数", compare: "共同假设" };
+
+function normalizeInputs(page, saved = {}) {
+  return Object.fromEntries(fieldsByPage[page].map(({ key, options, min, max, whole, optional }) => {
+    const value = saved?.[key];
+    const valid = options ? Object.hasOwn(options, value) : (optional && value === null) ||
+      (Number.isFinite(value) && value >= min && value <= max && (!whole || Number.isInteger(value)));
+    return [key, valid ? value : defaults[key]];
+  }));
+}
 
 function storedInputs() {
   try {
-    const stored = JSON.parse(localStorage.getItem(storageKey) ?? "{}");
-    return Object.fromEntries(fields.filter(({ key, options, min, max, whole, optional }) => {
-      const value = stored?.[key];
-      if (options) return Object.hasOwn(options, value);
-      if (optional && value === null) return true;
-      return Number.isFinite(value) && value >= min && value <= max && (!whole || Number.isInteger(value));
-    }).map(({ key }) => [key, stored[key]]));
+    const stored = JSON.parse(localStorage.getItem(storageKey));
+    if (stored) return stored;
+    const legacy = JSON.parse(localStorage.getItem(legacyStorageKey)) ?? {};
+    const lease = { ...legacy, insurance: legacy.leaseInsurance ?? legacy.insurance, maintenance: legacy.leaseMaintenance ?? legacy.maintenance };
+    return { cash: legacy, finance: legacy, lease, compare: legacy };
   } catch {
     storageStatus = "此浏览器未启用参数保存";
     return {};
   }
 }
 
-function setInputs(values) {
-  fields.forEach(({ key }) => { byId(key).value = values[key] ?? ""; });
+function setInputs(page, values) {
+  fieldsByPage[page].forEach(({ key }) => { controlFor(page, key).value = values[key] ?? ""; });
 }
 
+const stored = storedInputs();
+const plans = Object.fromEntries(Object.keys(groups).map((page) => [page, normalizeInputs(page, stored[page])]));
+const hashPage = () => window.location.hash.slice(1);
+let activePage = isPage(hashPage()) ? hashPage() : defaultPage;
 let result;
 let view = "total";
-let selectedMethod;
 let routeStop = "drive";
-const routeButtons = [...document.querySelectorAll("[data-route-method]")];
 const routeSigns = [...document.querySelectorAll("[data-route-stop]")];
 const routeProgress = byId("route-progress");
 const routePoints = { start: [92, 291], drive: [306, 197], end: [518, 104] };
@@ -175,16 +203,14 @@ const stopTotal = (items) => Object.values(items).reduce((sum, value) => sum + v
 const itemAmount = (cost) => routeAmount(cost, Math.abs(cost - Math.round(cost)) > 0.001);
 
 function renderRoute() {
-  const { scenarios, months, distance } = result;
-  const available = scenarios.filter((scenario) => scenario.available);
-  const preferred = available.find((scenario) => scenario.key === selectedMethod);
-  const item = preferred ?? available.reduce((best, scenario) => scenario.total < best.total ? scenario : best);
+  const { scenarios, months, distance } = calculate({ ...plans.compare, ...plans[activePage] });
+  const item = scenarios.find(({ key }) => key === activePage);
   byId("route-scope").textContent = `${translate("{count} 个月", { count: months })} · ${translate("{count} 英里", { count: number.format(distance) })}`;
-  for (const button of routeButtons) {
-    const scenario = scenarios.find(({ key }) => key === button.dataset.routeMethod);
-    button.disabled = !scenario.available;
-    button.title = scenario.available ? "" : translateNote(scenario.notes[0]);
-    button.setAttribute("aria-pressed", String(button.dataset.routeMethod === item.key));
+  byId("hero-title").textContent = t({ cash: "全款成本", finance: "贷款成本", lease: "租赁成本" }[activePage]);
+  route.classList.toggle("is-unavailable", !item.available);
+  if (!item.available) {
+    byId("route-total").innerHTML = `<p class="route-warning">${translateNote(item.notes[0])}</p>`;
+    return;
   }
   const names = { ...routeNames[item.key] };
   if (item.endsEarly) names.end = "提前解约";
@@ -205,45 +231,90 @@ function renderRoute() {
     return `<div><dt>${t(label)}</dt><dd>${itemAmount(value)}</dd></div>`;
   }).join("");
   const resaleNote = routeStop === "end" && item.key !== "lease" ? `<p class="route-cost-note">${translate("买入到卖出的车辆净成本为 {amount}。", { amount: routeAmount(item.breakdown.vehicle) })}</p>` : "";
-  byId("route-cost-details").innerHTML = `<div class="route-detail-head"><h3>${translate("{stop}费用明细", { stop: t(names[routeStop]) })}</h3><span>${period} · ${itemAmount(stopTotal(detail))}</span></div>${costs ? `<dl class="route-costs">${costs}</dl>` : `<p class="route-cost-note">${t("这一阶段没有现金支出。")}</p>`}${resaleNote}`;
+  const notes = item.notes.map((note) => `<p class="route-cost-note">${translateNote(note)}</p>`).join("");
+  byId("route-cost-details").innerHTML = `<div class="route-detail-head"><h3>${translate("{stop}费用明细", { stop: t(names[routeStop]) })}</h3><span>${period} · ${itemAmount(stopTotal(detail))}</span></div>${costs ? `<dl class="route-costs">${costs}</dl>` : `<p class="route-cost-note">${t("这一阶段没有现金支出。")}</p>`}${resaleNote}${notes}`;
   const opportunity = item.breakdown.opportunity;
   byId("route-account").innerHTML = `<div><dt>${t("名义净支出")}</dt><dd>${routeAmount(item.nominal, true)}</dd></div><div><dt>${t("资金机会成本")}</dt><dd>${opportunity > 0.005 ? "+" : ""}${routeAmount(opportunity, true)}</dd></div>`;
 }
 
 function renderValidation() {
   const error = byId("invalid");
-  error.hidden = !invalidFields.length;
-  const fields = invalidFields.map(({ label, min, max }) => `${t(label)}${isEnglish() ? ` (${min}–${max})` : `（${min}–${max}）`}`).join(isEnglish() ? ", " : "、");
-  error.textContent = fields ? translate("请检查{fields}。结果暂时保留上一次有效的测算。", { fields }) : "";
+  const fields = invalidFields[activePage].map(({ label, min, max }) => `${t(label)}${isEnglish() ? ` (${min}–${max})` : `（${min}–${max}）`}`).join(isEnglish() ? ", " : "、");
+  error.hidden = !fields;
+  error.textContent = fields ? translate("请检查{fields}。暂用这些字段上次的有效值。", { fields }) : "";
+}
+
+function updateFieldVisibility(page) {
+  for (const { key, when } of fieldsByPage[page]) {
+    if (!when) continue;
+    const [dependency, values] = when;
+    const visible = [values].flat().includes(controlFor(page, dependency).value);
+    const control = controlFor(page, key);
+    byId(`field-${control.id}`).hidden = !visible;
+    control.disabled = !visible;
+  }
 }
 
 function readAndUpdate() {
-  const inputs = {};
-  const bad = [];
-  for (const { key, options, optional, when, label, min, max } of fields) {
-    const control = byId(key);
-    const active = !when || [when[1]].flat().includes(byId(when[0]).value);
-    byId(`field-${key}`).hidden = !active;
-    control.disabled = !active;
-    const valid = options || (control.validity.valid && (optional || control.value !== ""));
+  updateFieldVisibility(activePage);
+  const errors = [];
+  for (const field of fieldsByPage[activePage]) {
+    const { key, options } = field;
+    const control = controlFor(activePage, key);
     control.removeAttribute("aria-invalid");
-    if (active && !valid) {
-      bad.push({ label, min, max });
+    if (control.disabled) continue;
+    if (!control.validity.valid) {
+      errors.push(field);
       control.setAttribute("aria-invalid", "true");
+    } else {
+      plans[activePage][key] = options ? control.value : control.value === "" ? null : control.valueAsNumber;
     }
-    if (valid) inputs[key] = options ? control.value : control.value === "" ? null : control.valueAsNumber;
   }
-  invalidFields = bad;
-  renderValidation();
-  if (bad.length) return;
+  invalidFields[activePage] = errors;
   try {
-    localStorage.setItem(storageKey, JSON.stringify(inputs));
+    localStorage.setItem(storageKey, JSON.stringify(plans));
+    storageStatus = "参数保存在此浏览器";
   } catch {
     storageStatus = "参数仅在当前页面有效";
   }
   byId("storage-status").textContent = t(storageStatus);
-  result = calculate(inputs);
+  renderValidation();
+  renderEstimate();
+}
+
+function renderEstimate() {
+  if (activePage !== "compare") {
+    renderRoute();
+    return;
+  }
+  const { months, miles } = plans.compare;
+  const scenarios = scenarioPages.map((page) => calculate({ ...plans.compare, ...plans[page] }).scenarios.find(({ key }) => key === page));
+  result = { scenarios, months, distance: miles * months / 12 };
   renderResults();
+}
+
+function renderPage() {
+  const compare = activePage === "compare";
+  for (const panel of settingsPages) panel.hidden = panel.dataset.settingsPage !== activePage;
+  for (const link of pageLinks) {
+    if (link.dataset.page === activePage) link.setAttribute("aria-current", "page");
+    else link.removeAttribute("aria-current");
+  }
+  pageTitle.textContent = t(pageNames[activePage]);
+  resetButton.setAttribute("aria-label", t(compare ? "重置共同假设" : "重置当前方案"));
+  byId("common-note").hidden = !compare;
+  byId("shared-settings-link").hidden = compare;
+  byId("comparison").hidden = !compare;
+  route.hidden = compare;
+  renderValidation();
+  renderEstimate();
+}
+
+function showPage(page) {
+  if (activePage === page) return;
+  activePage = page;
+  routeStop = "drive";
+  renderPage();
 }
 
 function renderResults() {
@@ -264,6 +335,8 @@ function renderResults() {
            <p class="card-total">${t("全期成本")} <b>${amount(total)}</b></p>
            <p class="card-extra"><span>${perMile === null ? t("每英里 —") : `<b>${preciseMoney.format(perMile)}</b> / mi`}</span>${winner ? `<span class="winner-label">${t("成本最低")}</span>` : ""}</p>`
         : `<p class="unavailable">${translateNote(notes[0])}</p>`}
+      ${invalidFields[key].length ? `<p class="scenario-status">${t("部分字段暂用上次的有效值。")}</p>` : ""}
+      <a class="scenario-edit" href="#${key}" data-page="${key}" data-analytics-tab="calculator">${translate("编辑{plan}参数", { plan: t(title) })}</a>
     </article>`;
   }).join("");
   const checked = svg('<path d="M20 6 9 17l-5-5"/>');
@@ -272,7 +345,6 @@ function renderResults() {
   byId("insight").innerHTML = `${checked}<p>${qualifier}${isTie
     ? translate("{best}与{next}的全期成本最低，差额不足 $0.50。", comparison)
     : translate("按当前参数，{best}的全期成本最低，比{next}少 {difference}。", comparison)}</p>`;
-  renderRoute();
   renderChart();
   renderTable();
 }
@@ -362,8 +434,7 @@ function renderLanguage() {
   name.textContent = isEnglish() ? "中文" : "EN";
   byId("storage-status").textContent = t(storageStatus);
   renderTheme();
-  renderValidation();
-  if (result) renderResults();
+  renderPage();
 }
 
 languageToggle.addEventListener("click", () => {
@@ -380,15 +451,28 @@ darkPreference.addEventListener("change", renderTheme);
 
 form.addEventListener("submit", (event) => event.preventDefault());
 form.addEventListener("input", readAndUpdate);
-byId("reset").addEventListener("click", () => {
-  setInputs(defaults);
-  selectedMethod = undefined;
+resetButton.addEventListener("click", () => {
+  setInputs(activePage, defaults);
+  plans[activePage] = normalizeInputs(activePage);
   routeStop = "drive";
   readAndUpdate();
 });
-for (const button of routeButtons) button.addEventListener("click", () => {
-  selectedMethod = button.dataset.routeMethod;
-  renderRoute();
+document.addEventListener("click", (event) => {
+  const link = event.target.closest("a[data-page]");
+  if (!link || event.button !== 0 || event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
+  event.preventDefault();
+  if (window.location.hash !== link.hash) history.pushState(null, "", link.hash);
+  showPage(link.dataset.page);
+  if (!pageLinks.includes(link)) pageTitle.focus({ preventScroll: true });
+  pageLinks[0].parentElement.scrollIntoView();
+});
+window.addEventListener("hashchange", () => {
+  const target = hashPage();
+  if (target === "method") byId("method").open = true;
+  const page = target === "" || target === "calculator" ? defaultPage : target;
+  if (!isPage(page) || activePage === page) return;
+  showPage(page);
+  pageLinks[0].parentElement.scrollIntoView();
 });
 for (const sign of routeSigns) sign.addEventListener("click", () => {
   routeStop = sign.dataset.routeStop;
@@ -404,6 +488,8 @@ if (window.location.hash === "#method") byId("method").open = true;
 try {
   if (localStorage.getItem(languageKey) === "zh-CN") root.lang = "zh-CN";
 } catch {}
-setInputs({ ...defaults, ...storedInputs() });
+for (const [page, values] of Object.entries(plans)) {
+  setInputs(page, values);
+  updateFieldVisibility(page);
+}
 renderLanguage();
-readAndUpdate();

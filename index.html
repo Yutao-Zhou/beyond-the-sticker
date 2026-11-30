@@ -14,11 +14,11 @@
       if (mode === "light" || mode === "dark") document.documentElement.dataset.theme = mode;
     } catch {}
   </script>
-  <link rel="stylesheet" href="./style.css?v=yz-brand">
-  <link rel="stylesheet" href="./route.css?v=preferences">
+  <link rel="stylesheet" href="./style.css?v=plan-views">
+  <link rel="stylesheet" href="./route.css?v=plan-views">
   <script src="./model.js?v=cost-route" defer></script>
-  <script src="./i18n.js?v=shared-analytics" defer></script>
-  <script src="./app.js?v=shared-analytics" defer></script>
+  <script src="./i18n.js?v=plan-views" defer></script>
+  <script src="./app.js?v=plan-views" defer></script>
   <script src="./privacy.js?v=shared-analytics" defer></script>
 </head>
 <body>
@@ -29,7 +29,6 @@
         <span class="brand-wordmark">Beyond <span class="brand-light">the</span> Sticker</span>
       </a>
       <nav aria-label="站内导航" data-i18n-attr="aria-label">
-        <a class="active-link" href="#calculator" data-analytics-tab="calculator" data-i18n="成本计算器">Calculator</a>
         <a class="help-link" href="#method" data-analytics-tab="guide" data-i18n="计算说明">Methodology</a>
       </nav>
       <div class="preferences" role="group" aria-label="显示偏好" data-i18n-attr="aria-label">
@@ -43,58 +42,62 @@
   </header>
 
   <main class="shell" id="top">
-    <div id="sticker-cost-route">
-      <section class="route-product" aria-labelledby="hero-title">
-        <div class="route-journey">
-          <div class="route-terrain" aria-hidden="true"></div>
-          <div class="route-overview">
-            <p class="route-scope" id="route-scope"></p>
-            <h1 id="hero-title"><span data-i18n="车价只是">Sticker price</span><br> <em data-i18n="开头。">is just the start.</em></h1>
-            <div class="route-methods" role="group" aria-label="选择用车方案" data-i18n-attr="aria-label">
-              <button type="button" class="route-method" data-route-method="cash" data-analytics-tab="compare" aria-pressed="false" data-i18n>全款</button>
-              <button type="button" class="route-method" data-route-method="finance" data-analytics-tab="compare" aria-pressed="false" data-i18n>贷款</button>
-              <button type="button" class="route-method" data-route-method="lease" data-analytics-tab="compare" aria-pressed="false" data-i18n>租赁</button>
-            </div>
-            <div class="route-total" id="route-total" aria-live="polite"></div>
-          </div>
-          <div class="route-canvas" role="group" aria-label="提车到期末的三处费用路标" data-i18n-attr="aria-label">
-            <svg class="route-lines" viewBox="0 0 640 394" preserveAspectRatio="none" aria-hidden="true">
-              <defs><path id="route-track" d="M -30 348 C 22 337 32 300 92 291 C 156 283 197 329 251 288 C 286 263 259 230 306 197 C 343 171 375 218 413 201 C 469 175 462 120 518 104 C 556 93 581 128 665 66" /></defs>
-              <use href="#route-track" class="road-shadow" /><use href="#route-track" class="road-border" /><use href="#route-track" class="road-asphalt" /><use href="#route-track" class="road-dash" />
-              <path class="road-progress" pathLength="100" id="route-progress" d="M -30 348 C 22 337 32 300 92 291 C 156 283 197 329 251 288 C 286 263 259 230 306 197 C 343 171 375 218 413 201 C 469 175 462 120 518 104 C 556 93 581 128 665 66" />
-            </svg>
-            <div class="route-point route-at-start"><span class="route-pin" aria-hidden="true"></span><button type="button" class="route-sign" data-route-stop="start" aria-pressed="false" aria-controls="route-cost-details"></button></div>
-            <div class="route-point route-at-drive"><span class="route-pin" aria-hidden="true"></span><button type="button" class="route-sign" data-route-stop="drive" aria-pressed="true" aria-controls="route-cost-details"></button></div>
-            <div class="route-point route-at-end"><span class="route-pin" aria-hidden="true"></span><button type="button" class="route-sign" data-route-stop="end" aria-pressed="false" aria-controls="route-cost-details"></button></div>
-          </div>
-        </div>
-        <div class="route-bottom">
-          <div class="route-detail" id="route-cost-details" aria-live="polite"></div>
-          <dl class="route-account" id="route-account" aria-label="成本结算" data-i18n-attr="aria-label"></dl>
-        </div>
-      </section>
-    </div>
+    <nav class="calculator-nav" aria-label="选择用车方案" data-i18n-attr="aria-label">
+      <a href="#cash" data-page="cash" aria-current="page" data-analytics-tab="calculator" data-i18n="全款">Cash</a>
+      <a href="#finance" data-page="finance" data-analytics-tab="calculator" data-i18n="贷款">Finance</a>
+      <a href="#lease" data-page="lease" data-analytics-tab="calculator" data-i18n="租赁">Lease</a>
+      <a href="#compare" data-page="compare" data-analytics-tab="compare" data-i18n="对比">Compare</a>
+    </nav>
 
     <section class="workspace" id="calculator" aria-label="车辆真实成本计算器" data-i18n-attr="aria-label">
-      <aside class="settings panel" aria-labelledby="settings-title">
+      <section class="settings panel" aria-labelledby="settings-title">
         <div class="settings-top">
-          <div>
-            <h2 id="settings-title" data-i18n>测算参数</h2>
-          </div>
-          <button class="reset" type="button" id="reset"><span aria-hidden="true">↺</span> <span data-i18n>重置</span></button>
+          <h1 id="settings-title" tabindex="-1"></h1>
+          <button class="reset" type="button" id="reset" data-i18n>重置</button>
         </div>
+        <p class="settings-context" id="common-note" data-i18n hidden>三个方案使用同一比较期、年里程和资金回报率。</p>
+        <p class="error" role="status" id="invalid" hidden></p>
         <form id="inputs" novalidate></form>
-        <p class="storage" id="storage-status">参数保存在此浏览器</p>
-      </aside>
+        <div class="storage">
+          <span id="storage-status" data-i18n>参数保存在此浏览器</span>
+          <a href="#compare" id="shared-settings-link" data-page="compare" data-analytics-tab="compare" data-i18n>比较期、里程和资金成本设置</a>
+        </div>
+      </section>
 
-      <div class="results" aria-labelledby="results-title">
+      <section id="sticker-cost-route" aria-labelledby="hero-title">
+        <div class="route-product">
+          <div class="route-journey">
+            <div class="route-terrain" aria-hidden="true"></div>
+            <div class="route-overview">
+              <p class="route-scope" id="route-scope"></p>
+              <h2 id="hero-title"></h2>
+              <div class="route-total" id="route-total" aria-live="polite"></div>
+            </div>
+            <div class="route-canvas" role="group" aria-label="提车到期末的三处费用路标" data-i18n-attr="aria-label">
+              <svg class="route-lines" viewBox="0 0 640 394" preserveAspectRatio="none" aria-hidden="true">
+                <defs><path id="route-track" d="M -30 348 C 22 337 32 300 92 291 C 156 283 197 329 251 288 C 286 263 259 230 306 197 C 343 171 375 218 413 201 C 469 175 462 120 518 104 C 556 93 581 128 665 66" /></defs>
+                <use href="#route-track" class="road-shadow" /><use href="#route-track" class="road-border" /><use href="#route-track" class="road-asphalt" /><use href="#route-track" class="road-dash" />
+                <path class="road-progress" pathLength="100" id="route-progress" d="M -30 348 C 22 337 32 300 92 291 C 156 283 197 329 251 288 C 286 263 259 230 306 197 C 343 171 375 218 413 201 C 469 175 462 120 518 104 C 556 93 581 128 665 66" />
+              </svg>
+              <div class="route-point route-at-start"><span class="route-pin" aria-hidden="true"></span><button type="button" class="route-sign" data-route-stop="start" aria-pressed="false" aria-controls="route-cost-details"></button></div>
+              <div class="route-point route-at-drive"><span class="route-pin" aria-hidden="true"></span><button type="button" class="route-sign" data-route-stop="drive" aria-pressed="true" aria-controls="route-cost-details"></button></div>
+              <div class="route-point route-at-end"><span class="route-pin" aria-hidden="true"></span><button type="button" class="route-sign" data-route-stop="end" aria-pressed="false" aria-controls="route-cost-details"></button></div>
+            </div>
+          </div>
+          <div class="route-bottom">
+            <div class="route-detail" id="route-cost-details" aria-live="polite"></div>
+            <dl class="route-account" id="route-account" aria-label="成本结算" data-i18n-attr="aria-label"></dl>
+          </div>
+        </div>
+      </section>
+
+      <section class="results" id="comparison" aria-labelledby="results-title" hidden>
         <div class="results-heading">
           <div>
             <h2 id="results-title" data-i18n>方案对比</h2>
           </div>
           <p id="scope" class="scope"></p>
         </div>
-        <p class="error" role="status" id="invalid" hidden></p>
         <div class="scenario-grid" id="scenarios"></div>
         <div class="insight" id="insight" aria-live="polite"></div>
 
@@ -125,22 +128,23 @@
           </div>
         </section>
 
-        <details class="panel method" id="method">
-          <summary data-i18n>计算说明</summary>
-          <div class="method-copy">
-            <h3 data-i18n>真实成本与资金时间价值</h3>
-            <p data-i18n>真实总成本是比较期内每笔净支出按年化资金回报率折算到期末后的总和。机会成本是期末值与名义净支出的差额。运行费用均摊到每个月末，资金回报率设为 0% 时显示名义成本。</p>
-            <h3 data-i18n>全款与贷款</h3>
-            <p data-i18n>买车净成本由成交价减优惠和期末卖车收入，再加上税费与用车支出得到。购车税按优惠前的成交价计算。贷款按输入利率固定月供，购车税费与贷款费用计入贷款本金，首付先抵扣总价。比较期早于还清日时，期末卖车收入先抵扣剩余本金。</p>
-            <h3 data-i18n>租赁</h3>
-            <p data-i18n>模型假定租约结束后还车。签约支付租赁首付、签约费和首期月租，后续月租在每期开始支付。使用未税月租报价时，融资费包含在租金中。用残值和 Money Factor 估算时，明细会单独显示融资费。</p>
-            <p data-i18n>超过一份租约时按相同参数续租。完整租约结算退车费、超里程费与预估磨损费。在租约中途结束时，提前解约结清额应包含剩余合同义务和所有退车相关费用，但应扣除已经计入的当期及之前付款。</p>
-            <h3 data-i18n>税费与里程</h3>
-            <p data-i18n>税费以你填入的报价和税率为准。租赁可按月租计税、在签约时预缴，或手填每份租约的全部税额。若购车税基不同，可用有效税率（实际税额 ÷ 成交价）使模型匹配报价。首年注册费若已包含在年度注册支出中，购车杂费请填扣除该费用的金额。</p>
-          </div>
-        </details>
-      </div>
+      </section>
     </section>
+
+    <details class="panel method" id="method">
+      <summary data-i18n>计算说明</summary>
+      <div class="method-copy">
+        <h3 data-i18n>真实成本与资金时间价值</h3>
+        <p data-i18n>真实总成本是比较期内每笔净支出按年化资金回报率折算到期末后的总和。机会成本是期末值与名义净支出的差额。运行费用均摊到每个月末，资金回报率设为 0% 时显示名义成本。</p>
+        <h3 data-i18n>全款与贷款</h3>
+        <p data-i18n>买车净成本由成交价减优惠和期末卖车收入，再加上税费与用车支出得到。购车税按优惠前的成交价计算。贷款按输入利率固定月供，购车税费与贷款费用计入贷款本金，首付先抵扣总价。比较期早于还清日时，期末卖车收入先抵扣剩余本金。</p>
+        <h3 data-i18n>租赁</h3>
+        <p data-i18n>模型假定租约结束后还车。签约支付租赁首付、签约费和首期月租，后续月租在每期开始支付。使用未税月租报价时，融资费包含在租金中。用残值和 Money Factor 估算时，明细会单独显示融资费。</p>
+        <p data-i18n>超过一份租约时按相同参数续租。完整租约结算退车费、超里程费与预估磨损费。在租约中途结束时，提前解约结清额应包含剩余合同义务和所有退车相关费用，但应扣除已经计入的当期及之前付款。</p>
+        <h3 data-i18n>税费与里程</h3>
+        <p data-i18n>税费以你填入的报价和税率为准。租赁可按月租计税、在签约时预缴，或手填每份租约的全部税额。若购车税基不同，可用有效税率（实际税额 ÷ 成交价）使模型匹配报价。首年注册费若已包含在年度注册支出中，购车杂费请填扣除该费用的金额。</p>
+      </div>
+    </details>
     <footer class="footer" id="yz-site-policy">
       <span data-i18n>Beyond the Sticker · 用车总账</span>
       <div class="footer-tools">
