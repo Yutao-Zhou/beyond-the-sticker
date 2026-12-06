@@ -4,6 +4,7 @@
   const defaults = Object.freeze({
     price: 38000, resale: 22000, months: 36, miles: 12000,
     capitalRate: 5, purchaseTax: 8.5, purchaseFees: 550, purchaseRebate: 0,
+    tradeInValue: 0, tradeInPayoff: 0, tradeInTaxDeduction: 0, tradeInDebt: "cash",
     down: 6000, apr: 5.49, loanTerm: 60, loanFees: 0,
     leaseTerm: 36, leaseMode: "quote", leasePayment: 489, leaseDown: 2500,
     msrp: 40000, residual: 59, moneyFactor: 0.0021,
@@ -39,17 +40,29 @@
     const distance = p.miles * months / 12;
     const fuel = p.engine === "gas" ? p.miles / p.mpg * p.gasPrice : p.miles / 100 * p.kwh * p.electricPrice;
     const priceAfterRebate = Math.max(0, p.price - p.purchaseRebate);
-    const purchaseTax = p.price * p.purchaseTax / 100;
+    const equity = p.tradeInValue - p.tradeInPayoff;
+    const taxDeduction = Math.min(p.tradeInTaxDeduction, p.tradeInValue, p.price);
+    const purchaseTax = (p.price - taxDeduction) * p.purchaseTax / 100;
+    const tradeIn = {
+      value: p.tradeInValue, payoff: p.tradeInPayoff, equity,
+      taxSavings: taxDeduction * p.purchaseTax / 100,
+    };
     const purchaseTotal = priceAfterRebate + purchaseTax + p.purchaseFees;
-    const actualDown = Math.min(p.down, purchaseTotal + p.loanFees);
-    const loan = loanSchedule(purchaseTotal + p.loanFees - actualDown, p.apr, p.loanTerm, months);
-    const discountNotes = p.down > actualDown ? ["贷款首付已按含税费总价封顶。"] : [];
+    const financeTotal = purchaseTotal + p.loanFees;
+    const appliedEquity = Math.min(Math.max(equity, 0), financeTotal);
+    const rolledDebt = p.tradeInDebt === "roll" ? Math.max(-equity, 0) : 0;
+    const financeCashAdjustment = appliedEquity - rolledDebt - equity;
+    const financingAfterTrade = financeTotal - appliedEquity + rolledDebt;
+    const actualDown = Math.min(p.down, financingAfterTrade);
+    const principal = financingAfterTrade - actualDown;
+    const loan = loanSchedule(principal, p.apr, p.loanTerm, months);
+    const discountNotes = p.down > actualDown ? ["现金首付已调低至实际应付金额。"] : [];
     const cashEvents = [
-      { month: 0, phase: "start", items: { purchase: priceAfterRebate, purchaseTax, purchaseFees: p.purchaseFees } },
+      { month: 0, phase: "start", items: { purchase: priceAfterRebate, purchaseTax, purchaseFees: p.purchaseFees, tradeInCash: -equity } },
       { month: months, phase: "end", items: { resale: -p.resale } },
     ];
     const loanEvents = [
-      { month: 0, phase: "start", items: { loanDown: actualDown } },
+      { month: 0, phase: "start", items: { loanDown: actualDown, tradeInCash: financeCashAdjustment } },
       ...loan.payments.map((payment, index) => ({ month: index + 1, phase: "drive", items: { loanPayment: payment } })),
       { month: months, phase: "end", items: { payoff: loan.balance, resale: -p.resale } },
     ];
@@ -67,17 +80,19 @@
       const monthlyOperating = Object.fromEntries(Object.entries(operatingCosts).map(([item, amount]) => [item, amount / 12]));
       const operating = Array.from({ length: months }, (_, index) => ({ month: index + 1, phase: "drive", items: monthlyOperating }));
       const timeline = { start: {}, drive: {}, end: {} };
-      let nominal = 0;
-      let opportunity = 0;
+      let cashOutlay = 0;
+      // Use the old car's net value at signing to convert the cash flows to economic costs.
+      let opportunity = equity * Math.expm1(months * monthlyGrowth);
       for (const { month, phase, items } of [...events, ...operating]) {
         const amount = sum(Object.values(items));
-        nominal += amount;
+        cashOutlay += amount;
         opportunity += amount * Math.expm1((months - month) * monthlyGrowth);
         for (const [item, value] of Object.entries(items)) {
           if (value !== 0) timeline[phase][item] = (timeline[phase][item] ?? 0) + value;
         }
       }
       breakdown.opportunity = opportunity;
+      const nominal = cashOutlay + equity;
       const total = nominal + opportunity;
       const chart = {
         vehicle: breakdown.vehicle,
@@ -85,15 +100,16 @@
         operations: breakdown.insurance + breakdown.maintenance + breakdown.fuel + breakdown.other,
         taxes: breakdown.tax + breakdown.fees + breakdown.registration,
       };
-      return { key, available: true, total, nominal, monthly: total / months, perMile: distance ? total / distance : null, breakdown, chart, timeline, notes, ...terms };
+      return { key, available: true, total, nominal, cashOutlay, monthly: total / months, perMile: distance ? total / distance : null, breakdown, chart, timeline, notes, ...terms };
     }
 
     const vehicle = priceAfterRebate - p.resale;
     const cash = finish("cash", cashEvents, { vehicle, interest: 0, tax: purchaseTax, fees: p.purchaseFees }, {
-      upfront: purchaseTotal, payment: null, endValue: p.resale, balance: 0,
+      upfront: purchaseTotal - equity, payment: null, endValue: p.resale, balance: 0, tradeIn,
     });
     const finance = finish("finance", loanEvents, { vehicle, interest: loan.interest, tax: purchaseTax, fees: p.purchaseFees + p.loanFees }, {
-      upfront: actualDown, payment: loan.payment, endValue: p.resale, balance: loan.balance,
+      upfront: actualDown + financeCashAdjustment, payment: loan.payment, endValue: p.resale, balance: loan.balance, principal,
+      tradeIn: { ...tradeIn, appliedEquity, rolledDebt },
     }, discountNotes);
 
     const cycles = Math.ceil(months / p.leaseTerm);
@@ -124,7 +140,7 @@
       const start = p.leaseTerm * cycle;
       const used = Math.min(p.leaseTerm, months - start);
       leaseEvents.push({ month: start, phase: start === 0 ? "start" : "drive", items: {
-        leaseDown: p.leaseDown, acquisition: p.acquisition, leasePrepaidTax: prepaidTax,
+        leaseDown: p.leaseDown, acquisition: p.acquisition, leasePrepaidTax: prepaidTax, tradeInCash: cycle === 0 ? -equity : 0,
       } });
       for (let month = start; month < start + used; month++) {
         leaseEvents.push({ month, phase: month === 0 ? "start" : "drive", items: { leasePayment: leaseBase + monthlyTax } });
@@ -142,7 +158,8 @@
     const leaseInterest = rentCharge === null ? null : rentCharge * months;
     const leaseTax = prepaidTax * cycles + monthlyTax * months;
     scenarios.push(finish("lease", leaseEvents, { vehicle: leaseVehicle, interest: leaseInterest, tax: leaseTax, fees: leaseFees }, {
-      upfront: signing + leaseBase + monthlyTax, payment: leaseBase + monthlyTax, endValue: 0, balance: 0, endsEarly: isPartial,
+      upfront: signing + leaseBase + monthlyTax - equity, payment: leaseBase + monthlyTax, endValue: 0, balance: 0, endsEarly: isPartial,
+      tradeIn: { value: tradeIn.value, payoff: tradeIn.payoff, equity },
     }, leaseNotes));
     return { scenarios, months, distance };
   }

@@ -40,6 +40,61 @@ test("standard amortization accounts for the loan balance when the car is sold",
   near(calculate({ loanTerm: 24 }).scenarios[1].balance, 0);
 });
 
+test("positive trade-in equity reduces cash due or principal, with a separate tax deduction", () => {
+  const terms = { ...noRunningCosts, months: 12, price: 20000, resale: 8000, purchaseFees: 0,
+    purchaseTax: 10, down: 2000, apr: 0, capitalRate: 0, tradeInValue: 8000, tradeInPayoff: 3000 };
+  near(calculate(terms).scenarios[0].breakdown.tax, 2000);
+  const [cash, loan] = calculate({ ...terms, tradeInTaxDeduction: 6000 }).scenarios;
+  near(cash.tradeIn.equity, 5000);
+  near(cash.tradeIn.taxSavings, 600);
+  near(cash.upfront, 16400);
+  near(cash.timeline.start.tradeInCash, -5000);
+  near(loan.principal, 14400);
+  near(loan.upfront, 2000);
+  near(cash.total, 13400);
+  near(loan.total, cash.total);
+  near(loan.nominal, loan.cashOutlay + loan.tradeIn.equity);
+});
+
+test("negative equity can be settled upfront or rolled into the new loan", () => {
+  const terms = { ...noRunningCosts, months: 12, loanTerm: 12, price: 20000, resale: 0,
+    purchaseTax: 0, purchaseFees: 0, down: 2000, apr: 12, capitalRate: 0, tradeInValue: 8000, tradeInPayoff: 11000 };
+  const [cash, paid] = calculate(terms).scenarios;
+  const [, rolled] = calculate({ ...terms, tradeInDebt: "roll" }).scenarios;
+  near(cash.upfront, 23000);
+  near(cash.total, 20000);
+  near(paid.upfront, 5000);
+  near(paid.principal, 18000);
+  near(rolled.upfront, 2000);
+  near(rolled.principal, 21000);
+  near(rolled.tradeIn.rolledDebt, 3000);
+  assert.ok(rolled.payment > paid.payment);
+  near(rolled.total - paid.total, rolled.breakdown.interest - paid.breakdown.interest);
+});
+
+test("trade-in equity above the full balance is cash back and tax cannot go below zero", () => {
+  const [cash, loan] = calculate({ ...noRunningCosts, months: 12, price: 6000, resale: 0, purchaseTax: 10,
+    purchaseFees: 0, down: 1000, capitalRate: 10, tradeInValue: 10000, tradeInTaxDeduction: 12000 }).scenarios;
+  near(cash.upfront, -4000);
+  near(loan.upfront, -4000);
+  near(loan.principal, 0);
+  near(cash.breakdown.tax, 0);
+  near(cash.total, 6600);
+  near(loan.total, cash.total);
+});
+
+test("lease trade-in affects cash at the first signing only and does not double count the equity", () => {
+  const terms = { months: 72, leaseTerm: 36, leaseDown: 2500, leaseMode: "quote", capitalRate: 10 };
+  const original = calculate(terms).scenarios[2];
+  const lease = calculate({ ...terms, tradeInValue: 10000, tradeInPayoff: 7000 }).scenarios[2];
+  near(lease.upfront, original.upfront - 3000);
+  near(lease.cashOutlay, original.cashOutlay - 3000);
+  near(lease.payment, original.payment);
+  near(lease.timeline.start.tradeInCash, -3000);
+  assert.equal(lease.timeline.drive.tradeInCash, undefined);
+  near(lease.total, original.total);
+});
+
 test("a lease charges the first payment once and applies overage each completed term", () => {
   const [, , lease] = calculate({ ...noRunningCosts, miles: 15000, mpg: 30, gasPrice: 0, months: 48, leaseTerm: 24,
     capitalRate: 0, leaseDown: 2000, leasePayment: 400, acquisition: 600, disposition: 300, leaseTax: 10, leaseMiles: 12000, overage: 0.25 }).scenarios;

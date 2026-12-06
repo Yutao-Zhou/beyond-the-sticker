@@ -14,11 +14,11 @@
       if (mode === "light" || mode === "dark") document.documentElement.dataset.theme = mode;
     } catch {}
   </script>
-  <link rel="stylesheet" href="./style.css?v=plan-views">
-  <link rel="stylesheet" href="./route.css?v=route-segments">
-  <script src="./model.js?v=cost-route" defer></script>
-  <script src="./i18n.js?v=plan-views" defer></script>
-  <script src="./app.js?v=route-segments" defer></script>
+  <link rel="stylesheet" href="./style.css?v=trade-in">
+  <link rel="stylesheet" href="./route.css?v=trade-in">
+  <script src="./model.js?v=trade-in" defer></script>
+  <script src="./i18n.js?v=trade-in" defer></script>
+  <script src="./app.js?v=trade-in" defer></script>
   <script src="./privacy.js?v=shared-analytics" defer></script>
 </head>
 <body>
@@ -135,12 +135,14 @@
         <h3 data-i18n>真实成本与资金时间价值</h3>
         <p data-i18n>真实总成本是比较期内每笔净支出按年化资金回报率折算到期末后的总和。机会成本是期末值与名义净支出的差额。运行费用均摊到每个月末，资金回报率设为 0% 时显示名义成本。</p>
         <h3 data-i18n>全款与贷款</h3>
-        <p data-i18n>买车净成本由成交价减优惠和期末卖车收入，再加上税费与用车支出得到。购车税按优惠前的成交价计算。贷款按输入利率固定月供，购车税费与贷款费用计入贷款本金，首付先抵扣总价。比较期早于还清日时，期末卖车收入先抵扣剩余本金。</p>
+        <p data-i18n>买车净成本由成交价减优惠和期末卖车收入，再加上税费与用车支出得到。购车税基使用优惠前的成交价，再扣除你填入的可抵扣折抵额。贷款按输入利率固定月供，购车税费与贷款费用计入本金。比较期早于还清日时，期末卖车收入先抵扣剩余本金。</p>
+        <h3 data-i18n>旧车折抵</h3>
+        <p data-i18n>旧车净值是折抵价减旧贷款结清额。正净值可减少提车现金或新贷款本金，超出应付金额的部分按现金返还。负净值按提车时现金补差，贷款方案也可选择并入新贷款。全期成本会在签约时把旧车净值加回现金流，计入交出去的旧车价值，并剔除来自旧车的欠款本金。把欠款并入新贷款产生的利息仍计入新方案。</p>
         <h3 data-i18n>租赁</h3>
         <p data-i18n>模型假定租约结束后还车。签约支付租赁首付、签约费和首期月租，后续月租在每期开始支付。使用未税月租报价时，融资费包含在租金中。用残值和 Money Factor 估算时，明细会单独显示融资费。</p>
         <p data-i18n>超过一份租约时按相同参数续租。完整租约结算退车费、超里程费与预估磨损费。在租约中途结束时，提前解约结清额应包含剩余合同义务和所有退车相关费用，但应扣除已经计入的当期及之前付款。</p>
         <h3 data-i18n>税费与里程</h3>
-        <p data-i18n>税费以你填入的报价和税率为准。租赁可按月租计税、在签约时预缴，或手填每份租约的全部税额。若购车税基不同，可用有效税率（实际税额 ÷ 成交价）使模型匹配报价。首年注册费若已包含在年度注册支出中，购车杂费请填扣除该费用的金额。</p>
+        <p data-i18n>税费以你填入的报价和税率为准。租赁可按月租计税、在签约时预缴，或手填每份租约的全部税额。若购车税基不同，可用有效税率（实际税额 ÷ 模型采用的税基）使模型匹配报价。首年注册费若已包含在年度注册支出中，购车杂费请填扣除该费用的金额。</p>
       </div>
     </details>
     <footer class="footer" id="yz-site-policy">

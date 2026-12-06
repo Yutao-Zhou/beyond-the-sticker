@@ -67,11 +67,12 @@
 #sticker-cost-route .route-costs dt { color: var(--muted); font-size: 11px; }
 #sticker-cost-route .route-costs dd { font-size: 12px; font-weight: 760; }
 #sticker-cost-route .route-cost-note { font-size: 12px; color: var(--muted); margin-top: 5px !important; }
+#sticker-cost-route .route-trade-title { margin: 12px 0 5px; font-size: .875rem; }
 #sticker-cost-route .route-account { display: grid; gap: 8px; align-content: start; padding: 9px 11px; border-radius: 8px; border: 1px solid var(--rule); background: var(--screen); }
 #sticker-cost-route .route-account > div { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 3px 8px; align-items: baseline; }
 #sticker-cost-route .route-account dt { color: var(--muted); font-size: 12px; }
 #sticker-cost-route .route-account dd { font-weight: 780; font-size: 13px; white-space: nowrap; }
-#sticker-cost-route .route-account > div:nth-child(2) dd { color: var(--active); }
+#sticker-cost-route .route-account > div:last-child dd { color: var(--active); }
 
 @container (max-width: 600px) {
   #sticker-cost-route .route-bottom { gap: 10px; padding-inline: 15px; }
