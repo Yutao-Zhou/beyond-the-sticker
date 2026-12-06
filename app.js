@@ -13,7 +13,7 @@ const darkPreference = window.matchMedia("(prefers-color-scheme: dark)");
 const languageToggle = byId("language-toggle");
 const themeToggle = byId("theme-toggle");
 let storageStatus = "参数保存在此浏览器";
-const invalidFields = { cash: [], finance: [], lease: [], compare: [] };
+const invalidFields = { cash: [], finance: [], lease: [], used: [], compare: [] };
 const money = new Intl.NumberFormat("en-US", { style: "currency", currency: "USD", maximumFractionDigits: 0 });
 const preciseMoney = new Intl.NumberFormat("en-US", { style: "currency", currency: "USD", minimumFractionDigits: 2, maximumFractionDigits: 2 });
 const number = new Intl.NumberFormat("en-US", { maximumFractionDigits: 1 });
@@ -23,11 +23,12 @@ const methods = {
   cash: { title: "全款", english: "Cash", icon: svg('<rect x="3" y="6" width="18" height="12" rx="2"/><circle cx="12" cy="12" r="2.6"/><path d="M6 12h.5m11 0h.5"/>') },
   finance: { title: "贷款", english: "Finance", icon: svg('<path d="m3 9 9-5 9 5M4 20h16M7 10v7m5-7v7m5-7v7"/>') },
   lease: { title: "租赁", english: "Lease", icon: svg('<path d="M8 4h8a2 2 0 0 1 2 2v15l-3-2-3 2-3-2-3 2V6a2 2 0 0 1 2-2Zm1 5h6m-6 4h6"/>') },
+  used: { title: "二手车" },
 };
 const parts = {
   vehicle: "车辆折旧 / 租金",
   capital: "利息与机会成本",
-  operations: "日常用车",
+  operations: "用车与整备",
   taxes: "税费与注册",
 };
 
@@ -38,6 +39,10 @@ const purchaseDetails = {
   title: "车价与残值", open: true,
   fields: [dollar("price", "购车成交价"), dollar("resale", "期末卖车价")],
 };
+const loanTerms = { title: "贷款参数", open: true, fields: [
+  dollar("down", "贷款现金首付"), numeric("apr", "贷款利率 APR", "%", 0, 100),
+  numeric("loanTerm", "贷款期", "月", 1, 120, { whole: true }), dollar("loanFees", "贷款手续费"),
+] };
 const purchaseCosts = {
   title: "购车税费",
   fields: [
@@ -49,8 +54,8 @@ const tradeTaxField = dollar("tradeInTaxDeduction", "可从购车税基扣除的
   full: true, when: (get) => get("tradeInValue").valueAsNumber > 0,
   hint: "没有抵扣就填 0。以报价为准，扣除额最多为折抵价和购车成交价中的较低者。",
 });
-const tradeDebtField = select("tradeInDebt", "旧车欠款差额怎么付", { cash: "提车时用现金补差", roll: "并入新车贷款" }, {
-  full: true, when: (get) => get("tradeInPayoff").valueAsNumber > get("tradeInValue").valueAsNumber,
+const tradeDebtField = select("tradeInDebt", "旧车欠款差额怎么付", { cash: "提车时用现金补差", roll: "并入本次贷款" }, {
+  full: true, when: (get) => get("purchaseMethod")?.value !== "cash" && get("tradeInPayoff").valueAsNumber > get("tradeInValue").valueAsNumber,
 });
 function tradeInSettings(extraFields = [], note) {
   return {
@@ -85,11 +90,7 @@ const operatingCosts = [
 const groups = {
   cash: [purchaseDetails, tradeInSettings([tradeTaxField]), purchaseCosts, ...operatingCosts],
   finance: [
-    purchaseDetails,
-    { title: "贷款参数", open: true, fields: [
-      dollar("down", "贷款现金首付"), numeric("apr", "贷款利率 APR", "%", 0, 100),
-      numeric("loanTerm", "贷款期", "月", 1, 120, { whole: true }), dollar("loanFees", "贷款手续费"),
-    ] },
+    purchaseDetails, loanTerms,
     tradeInSettings([tradeTaxField, tradeDebtField]), purchaseCosts, ...operatingCosts,
   ],
   lease: [
@@ -116,12 +117,22 @@ const groups = {
     ] },
     ...operatingCosts,
   ],
+  used: [
+    { title: "二手车与付款方式", open: true, fields: [
+      select("purchaseMethod", "付款方式", { cash: "全款", finance: "贷款" }, { full: true }),
+      ...purchaseDetails.fields,
+      dollar("initialCosts", "验车及初期整备", { full: true, hint: "例如购前检测、换轮胎或到手维修。按提车时现金支出计算。" }),
+    ] },
+    { ...loanTerms, when: ["purchaseMethod", "finance"] },
+    tradeInSettings([tradeTaxField, tradeDebtField]), purchaseCosts, ...operatingCosts,
+  ],
   compare: [{ fields: [
     numeric("months", "比较期", "月", 1, 120, { whole: true }), numeric("miles", "年行驶里程", "mi", 0, 200000, { whole: true }),
     numeric("capitalRate", "年化资金回报率", "%", 0, 100, { full: true, hint: "用于计算现金支出的机会成本，可填 0%。" }),
   ] }],
 };
 const defaultPage = "cash";
+const usedDefaults = { ...defaults, purchaseMethod: "cash", price: 24000, resale: 14000 };
 const fieldsByPage = Object.fromEntries(Object.entries(groups).map(([page, sections]) => [page, sections.flatMap(({ fields }) => fields)]));
 const scenarioPages = Object.keys(methods);
 const controlFor = (page, key) => byId(`${page}-${key}`);
@@ -142,25 +153,27 @@ function fieldMarkup(page, field) {
   </div>`;
 }
 
-form.innerHTML = Object.entries(groups).map(([page, sections]) => `<div data-settings-page="${page}" hidden>${sections.map(({ title, open, fields, tradeIn, note }) => {
+form.innerHTML = Object.entries(groups).map(([page, sections]) => `<div data-settings-page="${page}" hidden>${sections.map(({ title, open, fields, tradeIn, note, when }, index) => {
   const summary = tradeIn ? `<p class="trade-in-summary" id="${page}-trade-in-summary" role="status" hidden></p>` : "";
   const description = note ? `<p class="field-hint trade-in-note" data-i18n>${note}</p>` : "";
   const grid = `<div class="field-grid">${fields.map((field) => fieldMarkup(page, field)).join("")}${summary}${description}</div>`;
-  return title ? `<details class="config"${open ? " open" : ""}><summary data-i18n>${title}</summary>${grid}</details>` : grid;
+  const id = when ? ` id="config-${page}-${index}"` : "";
+  return title ? `<details class="config"${id}${open ? " open" : ""}><summary data-i18n>${title}</summary>${grid}</details>` : grid;
 }).join("")}</div>`).join("");
 const settingsPages = [...form.querySelectorAll("[data-settings-page]")];
 const pageLinks = [...document.querySelectorAll(".calculator-nav [data-page]")];
 const pageTitle = byId("settings-title");
 const resetButton = byId("reset");
 const route = byId("sticker-cost-route");
-const pageNames = { cash: "全款参数", finance: "贷款方案参数", lease: "租赁方案参数", compare: "共同假设" };
+const pageNames = { cash: "全款参数", finance: "贷款方案参数", lease: "租赁方案参数", used: "二手车参数", compare: "共同假设" };
 
 function normalizeInputs(page, saved = {}) {
+  const sample = page === "used" ? usedDefaults : defaults;
   return Object.fromEntries(fieldsByPage[page].map(({ key, options, min, max, whole, optional }) => {
     const value = saved?.[key];
     const valid = options ? Object.hasOwn(options, value) : (optional && value === null) ||
       (Number.isFinite(value) && value >= min && value <= max && (!whole || Number.isInteger(value)));
-    return [key, valid ? value : defaults[key]];
+    return [key, valid ? value : sample[key]];
   }));
 }
 
@@ -201,6 +214,7 @@ for (const button of routeSigns) {
 
 const routeLabels = {
   purchase: "购车净价", purchaseTax: "购车销售税", purchaseFees: "购车杂费", loanDown: "贷款首付",
+  initialCosts: "验车及初期整备",
   tradeInCash: "折抵后的现金调整",
   loanPayment: "已付月供", payoff: "剩余贷款本金", resale: "卖车收入", leaseDown: "租赁首付",
   acquisition: "签约费", leasePrepaidTax: "签约时缴纳的租赁税", leasePayment: "含月缴税月租",
@@ -226,18 +240,25 @@ function renderTradeInSummary() {
   summary.textContent = translate(equity < 0 ? "旧车欠款差额 {amount}" : "旧车净值 {amount}", { amount: itemAmount(Math.abs(equity)) });
 }
 
+function calculatePlan(page) {
+  const method = plans[page].purchaseMethod ?? page;
+  const { scenarios, months, distance } = calculate({ ...plans.compare, ...plans[page] });
+  const scenario = scenarios.find(({ key }) => key === method);
+  return { ...scenario, key: page, method, months, distance };
+}
+
 function renderRoute() {
   renderTradeInSummary();
-  const { scenarios, months, distance } = calculate({ ...plans.compare, ...plans[activePage] });
-  const item = scenarios.find(({ key }) => key === activePage);
+  const item = calculatePlan(activePage);
+  const { months, distance, method } = item;
   byId("route-scope").textContent = `${translate("{count} 个月", { count: months })} · ${translate("{count} 英里", { count: number.format(distance) })}`;
-  byId("hero-title").textContent = t({ cash: "全款成本", finance: "贷款成本", lease: "租赁成本" }[activePage]);
+  byId("hero-title").textContent = t({ cash: "全款成本", finance: "贷款成本", lease: "租赁成本", used: "二手车成本" }[activePage]);
   route.classList.toggle("is-unavailable", !item.available);
   if (!item.available) {
     byId("route-total").innerHTML = `<p class="route-warning">${translateNote(item.notes[0])}</p>`;
     return;
   }
-  const names = { ...routeNames[item.key] };
+  const names = { ...routeNames[method] };
   if (item.endsEarly) names.end = "提前解约";
   for (const sign of routeSigns) {
     const key = sign.dataset.routeStop;
@@ -255,7 +276,7 @@ function renderRoute() {
     const label = key === "leasePayment" && routeStop === "start" ? "首期含税月租" : routeLabels[key];
     return costRow(label, value);
   }).join("");
-  const resaleNote = routeStop === "end" && item.key !== "lease" ? `<p class="route-cost-note">${translate("买入到卖出的车辆净成本为 {amount}。", { amount: routeAmount(item.breakdown.vehicle) })}</p>` : "";
+  const resaleNote = routeStop === "end" && method !== "lease" ? `<p class="route-cost-note">${translate("买入到卖出的车辆净成本为 {amount}。", { amount: routeAmount(item.breakdown.vehicle) })}</p>` : "";
   const trade = item.tradeIn;
   let tradeDetails = "";
   if (routeStop === "start" && hasTradeIn(trade)) {
@@ -263,7 +284,7 @@ function renderRoute() {
       ["经销商旧车折抵价", trade.value], ["旧车贷款结清额", trade.payoff], ["旧车净值", trade.equity],
       ["购车销售税节省", trade.taxSavings], ["用于减少新贷款的折抵净值", trade.appliedEquity], ["并入新贷款的旧车欠款", trade.rolledDebt],
     ].filter(([, value], index) => index < 3 || value > 0);
-    if (item.key === "finance") rows.push(["新车贷款本金", item.principal]);
+    if (method === "finance") rows.push(["本次贷款本金", item.principal]);
     tradeDetails = `<h4 class="route-trade-title">${t("旧车折抵")}</h4><dl class="route-costs">${rows.map(([label, value]) => costRow(label, value)).join("")}</dl>`;
   }
   const notes = item.notes.map((note) => `<p class="route-cost-note">${translateNote(note)}</p>`).join("");
@@ -282,13 +303,17 @@ function renderValidation() {
 
 function updateFieldVisibility(page) {
   const get = (key) => controlFor(page, key);
-  for (const { key, when } of fieldsByPage[page]) {
-    if (!when) continue;
-    const visible = typeof when === "function" ? when(get) : [when[1]].flat().includes(get(when[0]).value);
-    const control = get(key);
-    byId(`field-${control.id}`).hidden = !visible;
-    control.disabled = !visible;
-  }
+  const isVisible = (when) => !when || (typeof when === "function" ? when(get) : [when[1]].flat().includes(get(when[0]).value));
+  groups[page].forEach((section, index) => {
+    const sectionVisible = isVisible(section.when);
+    if (section.when) byId(`config-${page}-${index}`).hidden = !sectionVisible;
+    for (const { key, when } of section.fields) {
+      const visible = isVisible(when);
+      const control = get(key);
+      byId(`field-${control.id}`).hidden = !visible;
+      control.disabled = !sectionVisible || !visible;
+    }
+  });
 }
 
 function readAndUpdate() {
@@ -323,9 +348,9 @@ function renderEstimate() {
     renderRoute();
     return;
   }
-  const { months, miles } = plans.compare;
-  const scenarios = scenarioPages.map((page) => calculate({ ...plans.compare, ...plans[page] }).scenarios.find(({ key }) => key === page));
-  result = { scenarios, months, distance: miles * months / 12 };
+  const scenarios = scenarioPages.map(calculatePlan);
+  const { months, distance } = scenarios[0];
+  result = { scenarios, months, distance };
   renderResults();
 }
 
@@ -362,10 +387,12 @@ function renderResults() {
   byId("scope").textContent = `${translate("{count} 个月", { count: months })} · ${number.format(distance)} mi · USD`;
   byId("scenarios").innerHTML = scenarios.map((scenario) => {
     const { key, available, monthly, total, perMile, notes } = scenario;
-    const { title, english, icon } = methods[key];
+    const { title, english } = methods[key];
+    const { icon } = methods[scenario.method];
+    const payment = key === "used" ? t(methods[scenario.method].title) : isEnglish() ? "" : english;
     const winner = !isTie && best.key === key;
     return `<article class="scenario ${key}${winner ? " best" : ""}">
-      <div class="scenario-heading"><span class="scenario-icon">${icon}</span><div class="scenario-name"><h3>${t(title)}</h3>${isEnglish() ? "" : `<span class="scenario-code">${english}</span>`}</div></div>
+      <div class="scenario-heading"><span class="scenario-icon">${icon}</span><div class="scenario-name"><h3>${t(title)}</h3>${payment ? `<span class="scenario-code">${payment}</span>` : ""}</div></div>
       ${available
         ? `<p class="main-figure"><strong>${amount(monthly)}</strong><span> / ${t("月")}</span></p>
            <p class="card-total">${t("全期成本")} <b>${amount(total)}</b></p>
@@ -421,13 +448,14 @@ function renderTable() {
     ["旧车贷款结清额", (s) => s.tradeIn.payoff],
     ["购车销售税节省", (s) => s.tradeIn.taxSavings],
     ["并入新贷款的旧车欠款", (s) => s.tradeIn.rolledDebt],
-    ["新车贷款本金", (s) => s.principal],
+    ["本次贷款本金", (s) => s.principal],
   ] : [];
   const detailRows = [
     ["车辆净成本 / 租金", (s) => s.breakdown.vehicle],
     ["贷款利息 / 租赁融资费", (s) => s.breakdown.interest],
     ["销售税", (s) => s.breakdown.tax],
     ["购车、贷款或租约杂费", (s) => s.breakdown.fees],
+    ["验车及初期整备", (s) => s.key === "used" ? s.breakdown.initialCosts : null],
     ["保险", (s) => s.breakdown.insurance],
     ["保养与维修", (s) => s.breakdown.maintenance],
     ["燃油或电费", (s) => s.breakdown.fuel],
@@ -502,8 +530,8 @@ darkPreference.addEventListener("change", renderTheme);
 form.addEventListener("submit", (event) => event.preventDefault());
 form.addEventListener("input", readAndUpdate);
 resetButton.addEventListener("click", () => {
-  setInputs(activePage, defaults);
   plans[activePage] = normalizeInputs(activePage);
+  setInputs(activePage, plans[activePage]);
   routeStop = "drive";
   readAndUpdate();
 });

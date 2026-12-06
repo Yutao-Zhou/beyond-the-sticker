@@ -3,7 +3,7 @@
 
   const defaults = Object.freeze({
     price: 38000, resale: 22000, months: 36, miles: 12000,
-    capitalRate: 5, purchaseTax: 8.5, purchaseFees: 550, purchaseRebate: 0,
+    capitalRate: 5, purchaseTax: 8.5, purchaseFees: 550, purchaseRebate: 0, initialCosts: 0,
     tradeInValue: 0, tradeInPayoff: 0, tradeInTaxDeduction: 0, tradeInDebt: "cash",
     down: 6000, apr: 5.49, loanTerm: 60, loanFees: 0,
     leaseTerm: 36, leaseMode: "quote", leasePayment: 489, leaseDown: 2500,
@@ -58,11 +58,11 @@
     const loan = loanSchedule(principal, p.apr, p.loanTerm, months);
     const discountNotes = p.down > actualDown ? ["现金首付已调低至实际应付金额。"] : [];
     const cashEvents = [
-      { month: 0, phase: "start", items: { purchase: priceAfterRebate, purchaseTax, purchaseFees: p.purchaseFees, tradeInCash: -equity } },
+      { month: 0, phase: "start", items: { purchase: priceAfterRebate, purchaseTax, purchaseFees: p.purchaseFees, initialCosts: p.initialCosts, tradeInCash: -equity } },
       { month: months, phase: "end", items: { resale: -p.resale } },
     ];
     const loanEvents = [
-      { month: 0, phase: "start", items: { loanDown: actualDown, tradeInCash: financeCashAdjustment } },
+      { month: 0, phase: "start", items: { loanDown: actualDown, initialCosts: p.initialCosts, tradeInCash: financeCashAdjustment } },
       ...loan.payments.map((payment, index) => ({ month: index + 1, phase: "drive", items: { loanPayment: payment } })),
       { month: months, phase: "end", items: { payoff: loan.balance, resale: -p.resale } },
     ];
@@ -97,18 +97,18 @@
       const chart = {
         vehicle: breakdown.vehicle,
         capital: (breakdown.interest ?? 0) + breakdown.opportunity,
-        operations: breakdown.insurance + breakdown.maintenance + breakdown.fuel + breakdown.other,
+        operations: breakdown.insurance + breakdown.maintenance + breakdown.fuel + breakdown.other + (breakdown.initialCosts ?? 0),
         taxes: breakdown.tax + breakdown.fees + breakdown.registration,
       };
       return { key, available: true, total, nominal, cashOutlay, monthly: total / months, perMile: distance ? total / distance : null, breakdown, chart, timeline, notes, ...terms };
     }
 
     const vehicle = priceAfterRebate - p.resale;
-    const cash = finish("cash", cashEvents, { vehicle, interest: 0, tax: purchaseTax, fees: p.purchaseFees }, {
-      upfront: purchaseTotal - equity, payment: null, endValue: p.resale, balance: 0, tradeIn,
+    const cash = finish("cash", cashEvents, { vehicle, interest: 0, tax: purchaseTax, fees: p.purchaseFees, initialCosts: p.initialCosts }, {
+      upfront: purchaseTotal + p.initialCosts - equity, payment: null, endValue: p.resale, balance: 0, tradeIn,
     });
-    const finance = finish("finance", loanEvents, { vehicle, interest: loan.interest, tax: purchaseTax, fees: p.purchaseFees + p.loanFees }, {
-      upfront: actualDown + financeCashAdjustment, payment: loan.payment, endValue: p.resale, balance: loan.balance, principal,
+    const finance = finish("finance", loanEvents, { vehicle, interest: loan.interest, tax: purchaseTax, fees: p.purchaseFees + p.loanFees, initialCosts: p.initialCosts }, {
+      upfront: actualDown + p.initialCosts + financeCashAdjustment, payment: loan.payment, endValue: p.resale, balance: loan.balance, principal,
       tradeIn: { ...tradeIn, appliedEquity, rolledDebt },
     }, discountNotes);
 

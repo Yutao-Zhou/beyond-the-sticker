@@ -59,7 +59,7 @@ nav a:hover { background: var(--line); }
 .theme-toggle svg { width: 17px; height: 17px; fill: none; stroke: currentColor; stroke-width: 1.65; stroke-linecap: round; stroke-linejoin: round; }
 
 
-.calculator-nav { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 5px; padding: 5px; margin: 22px 0 16px; border: 1px solid var(--line); border-radius: 13px; background: var(--paper); scroll-margin-top: 12px; }
+.calculator-nav { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 5px; padding: 5px; margin: 22px 0 16px; border: 1px solid var(--line); border-radius: 13px; background: var(--paper); scroll-margin-top: 12px; }
 .calculator-nav a { display: grid; place-items: center; min-height: 44px; padding: 7px 5px; color: var(--muted); font-size: .95rem; }
 .calculator-nav a:hover { color: var(--ink); background: var(--raised); }
 .calculator-nav a[aria-current="page"] { color: var(--accent); background: var(--selected); box-shadow: inset 0 0 0 1px var(--selected-line); font-weight: 800; }
@@ -104,7 +104,7 @@ details[open] > summary::after { transform: translateY(2px) rotate(225deg); }
 
 .results-heading { min-height: 41px; display: flex; align-items: center; justify-content: space-between; margin: 0 0 15px; gap: 10px; padding-bottom: 2px; }
 .scope { flex: 0 0 auto; border: 1px solid var(--line); border-radius: 100px; padding: 7px 11px; color: var(--muted); background: var(--raised); font-size: .83rem; white-space: nowrap; }
-.scenario-grid { display: grid; grid-template-columns: repeat(3, minmax(0,1fr)); gap: 12px; }
+.scenario-grid { display: grid; grid-template-columns: repeat(4, minmax(0,1fr)); gap: 12px; }
 .scenario { position: relative; min-width: 0; border: 1px solid var(--line); border-radius: 16px; background: var(--paper); padding: 15px 16px 13px; }
 .scenario.best { border-color: var(--selected-line); background: var(--selected); }
 .scenario-heading { min-height: 38px; display: flex; align-items: center; flex-wrap: wrap; gap: 7px; }
@@ -146,13 +146,13 @@ details[open] > summary::after { transform: translateY(2px) rotate(225deg); }
 .part-operations { --segment: var(--operations); }
 .part-taxes { --segment: var(--taxes); }
 .chart { display: grid; gap: 12px; }
-.chart-row { display: grid; grid-template-columns: 52px minmax(0, 1fr) minmax(75px, auto); gap: 9px; align-items: center; font-size: .875rem; }
+.chart-row { display: grid; grid-template-columns: 70px minmax(0, 1fr) minmax(75px, auto); gap: 9px; align-items: center; font-size: .875rem; }
 .chart-label { color: var(--ink); font-weight: 690; }
 .bar { display: flex; gap: 2px; height: 20px; border-radius: 5px; overflow: hidden; background: var(--raised); }
 .bar-segment { background: var(--segment); min-width: 0; }
 .chart-value { text-align: right; font-weight: 740; font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
 .chart-note { margin-top: 14px; }
-.chart-axis { margin: 1px 84px 0 61px; display: flex; justify-content: space-between; color: var(--muted); font-size: .76rem; font-variant-numeric: tabular-nums; }
+.chart-axis { margin: 1px 84px 0 79px; display: flex; justify-content: space-between; color: var(--muted); font-size: .76rem; font-variant-numeric: tabular-nums; }
 .table-wrap { margin-top: 13px; overflow-x: auto; }
 table { min-width: 500px; width: 100%; border-collapse: collapse; font-size: .875rem; font-variant-numeric: tabular-nums; }
 th, td { padding: 9px 11px; border-bottom: 1px solid var(--line); text-align: right; }
@@ -176,7 +176,7 @@ tbody tr.group-start th, tbody tr.group-start td { border-top: 2px solid var(--l
   .shell { width: min(100% - 46px, 1224px); }
   .workspace { grid-template-columns: 280px minmax(0, 1fr); gap: 17px; }
   .scenario { padding-inline: 11px; }
-  .scenario-grid { gap: 8px; }
+  .scenario-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
   .field-grid, .settings-top, .settings-context, .config summary, .storage { padding-inline: 15px; }
 }
 @media (max-width: 780px) {
@@ -198,7 +198,8 @@ tbody tr.group-start th, tbody tr.group-start td { border-top: 2px solid var(--l
   .brand-mark { width: 28px; height: 28px; }
   nav { gap: 0; }
   nav a { padding: 8px 7px; font-size: .8125rem; }
-  .calculator-nav { margin-top: 14px; }
+  .calculator-nav { grid-template-columns: repeat(5, minmax(max-content, 1fr)); gap: 3px; margin-top: 14px; }
+  .calculator-nav a { padding-inline: 2px; font-size: .82rem; line-height: 1.2; white-space: normal; text-align: center; }
   .field-grid { grid-template-columns: repeat(2, minmax(0,1fr)); }
   .results-heading { flex-wrap: wrap; }
   .scope { padding: 4px 8px; }
@@ -210,8 +211,8 @@ tbody tr.group-start th, tbody tr.group-start td { border-top: 2px solid var(--l
   .card-extra { justify-content: end; text-align: right; margin: 3px 0 0; padding: 0; border: 0; }
   .unavailable, .scenario-edit, .scenario-status { grid-column: 1 / -1; margin-top: 3px; }
   .chart-panel, .details-panel { padding: 15px 12px; }
-  .chart-row { grid-template-columns: 50px minmax(0, 1fr) minmax(65px, auto); gap: 6px; }
-  .chart-axis { margin-inline: 56px 71px; }
+  .chart-row { grid-template-columns: 60px minmax(0, 1fr) minmax(65px, auto); gap: 6px; }
+  .chart-axis { margin-inline: 66px 71px; }
   .footer { flex-wrap: wrap; }
   .footer-tools { justify-content: flex-start; }
 }

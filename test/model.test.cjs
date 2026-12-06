@@ -40,6 +40,22 @@ test("standard amortization accounts for the loan balance when the car is sold",
   near(calculate({ loanTerm: 24 }).scenarios[1].balance, 0);
 });
 
+test("inspection and initial repairs are paid once at pickup for a used cash or financed purchase", () => {
+  const inputs = { months: 24, leaseTerm: 24, capitalRate: 10, tradeInValue: 5000, tradeInPayoff: 2500 };
+  const baseline = calculate(inputs).scenarios;
+  const [cash, finance, lease] = calculate({ ...inputs, initialCosts: 1200 }).scenarios;
+  for (const [index, scenario] of [cash, finance].entries()) {
+    near(scenario.timeline.start.initialCosts, 1200);
+    near(scenario.upfront - baseline[index].upfront, 1200);
+    near(scenario.breakdown.initialCosts, 1200);
+    near(scenario.chart.operations - baseline[index].chart.operations, 1200);
+    near(scenario.total - baseline[index].total, 1452);
+  }
+  near(finance.principal, baseline[1].principal);
+  near(finance.payment, baseline[1].payment);
+  near(lease.total, baseline[2].total);
+});
+
 test("positive trade-in equity reduces cash due or principal, with a separate tax deduction", () => {
   const terms = { ...noRunningCosts, months: 12, price: 20000, resale: 8000, purchaseFees: 0,
     purchaseTax: 10, down: 2000, apr: 0, capitalRate: 0, tradeInValue: 8000, tradeInPayoff: 3000 };
