@@ -1,0 +1,96 @@
+:host {
+  --yz-fg: #202c3d;
+  --yz-bg: #fff;
+  --yz-accent: #174ca0;
+  --yz-tint: #edf4ff;
+  --yz-line: #c9d8ea;
+  color-scheme: light;
+  display: block;
+  font: 400 1rem/1.5 system-ui, sans-serif;
+  color: var(--yz-fg);
+  position: relative;
+  z-index: 900;
+}
+:host([hidden]) { display: none; }
+@media (prefers-color-scheme: dark) {
+  :host(:not([data-theme="light"])) {
+    --yz-fg: #e5ecf5;
+    --yz-bg: #162132;
+    --yz-accent: #bbd7ff;
+    --yz-tint: #1a2a42;
+    --yz-line: #455a75;
+    color-scheme: dark;
+  }
+}
+:host([data-theme="dark"]) {
+  --yz-fg: #e5ecf5;
+  --yz-bg: #162132;
+  --yz-accent: #bbd7ff;
+  --yz-tint: #1a2a42;
+  --yz-line: #455a75;
+  color-scheme: dark;
+}
+button {
+  border: 1px solid var(--yz-line);
+  border-radius: 0.5em;
+  padding: 0.45em 0.75em;
+  min-height: 2.75rem;
+  background: var(--yz-bg);
+  color: var(--yz-accent);
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+}
+button:focus-visible { outline: 2px solid currentColor; outline-offset: 2px; }
+.ribbon:empty { display: none; }
+.ribbon {
+  align-items: center;
+  background: var(--yz-tint);
+  border-bottom: 1px solid var(--yz-line);
+  color: var(--yz-fg);
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.65rem 1rem;
+  padding: 0.65rem clamp(0.8rem, 4vw, 3rem);
+}
+.ribbon-copy { flex: 1 1 15rem; overflow-wrap: anywhere; }
+.ribbon-copy span { display: block; }
+.ribbon-actions { display: flex; gap: 0.5rem; align-items: center; }
+.dismiss { width: 2.75rem; padding: 0; font-size: 1.35rem; }
+.launch {
+  position: fixed;
+  right: max(0.75rem, env(safe-area-inset-right));
+  bottom: max(0.75rem, env(safe-area-inset-bottom));
+  max-width: calc(100vw - 1.5rem);
+  border-radius: 3rem;
+  box-shadow: 0 2px 12px #0003;
+  font-size: 0.88rem;
+}
+dialog {
+  box-sizing: border-box;
+  width: min(39rem, calc(100% - 1.5rem));
+  max-height: min(42rem, 88dvh);
+  margin: auto;
+  background: var(--yz-bg);
+  color: var(--yz-fg);
+  border: 1px solid var(--yz-line);
+  border-radius: 1rem;
+  padding: 0;
+}
+dialog[open] { display: flex; flex-direction: column; }
+dialog::backdrop { background: #0b152b80; }
+header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 0.75rem;
+  border-bottom: 1px solid var(--yz-line);
+  padding: 0.75rem 1rem;
+}
+h2 { font-size: 1.15rem; margin: 0; }
+h3 { font-size: 1rem; margin: 0 0 0.55rem; color: var(--yz-accent); }
+h4, p { margin: 0.25rem 0 0; overflow-wrap: anywhere; }
+time, .empty { font-size: 0.875rem; }
+.list { padding: 1rem; overflow: auto; overscroll-behavior: contain; }
+section + section { margin-top: 1rem; }
+article { border-top: 1px solid var(--yz-line); padding: 0.6rem 0; }

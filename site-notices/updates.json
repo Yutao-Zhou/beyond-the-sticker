@@ -1,0 +1,161 @@
+{
+  "version": 1,
+  "entries": [
+    {
+      "id": "2026-12-05-site-notices",
+      "date": "2026-12-05",
+      "category": "feature",
+      "notify": false,
+      "zh": {
+        "title": "新增站点通知和功能更新记录",
+        "summary": "打开「通知与更新」查看站点公告和过去的功能变更。重要公告会显示在页面顶部。"
+      },
+      "en": {
+        "title": "Site notices and release notes",
+        "summary": "Open Notices & updates for announcements and the release history. Important notices can appear at the top of the page."
+      }
+    },
+    {
+      "id": "2026-12-05-used-car-comparison",
+      "date": "2026-12-05",
+      "category": "feature",
+      "notify": false,
+      "zh": {
+        "title": "独立二手车对比方案",
+        "summary": "可在「二手车」单独设置全款或贷款方案，并把验车、初期整备和期末卖车纳入四方案对比。"
+      },
+      "en": {
+        "title": "Separate used-car comparison plan",
+        "summary": "Set up a used car with cash or financing, including inspection, initial repairs and resale, then compare it with the other three plans."
+      },
+      "sourceCommits": [
+        "58e568d4287a33388899959b7a8a973270644295"
+      ]
+    },
+    {
+      "id": "2026-12-05-trade-in-model",
+      "date": "2026-12-05",
+      "category": "feature",
+      "notify": false,
+      "zh": {
+        "title": "全款、贷款和租赁支持旧车折抵",
+        "summary": "可填经销商折抵价、旧贷款结清额和适用的税基抵扣，查看折抵如何影响签约现金、贷款和全期成本。"
+      },
+      "en": {
+        "title": "Trade-ins across payment plans",
+        "summary": "Enter the dealer offer, existing loan payoff and applicable tax deduction to see how a trade-in affects upfront cash, financing and total cost."
+      },
+      "sourceCommits": [
+        "2ec96fab3abcc16404387f24e13be2275ef5e7af"
+      ]
+    },
+    {
+      "id": "2026-11-29-day-and-night-cost-route",
+      "date": "2026-11-29",
+      "category": "feature",
+      "notify": false,
+      "zh": {
+        "title": "费用路线随深浅色切换",
+        "summary": "费用路线采用同一视角的日夜公路图，选中路标时，高亮路线延伸到该阶段。"
+      },
+      "en": {
+        "title": "Day and night views of the cost route",
+        "summary": "The route switches between matching day and night road scenes, with the highlight ending at the selected checkpoint."
+      },
+      "sourceCommits": [
+        "1fad08724de3384df5f99150e85838156bf35a0f",
+        "1634e52d2b83efa794445049ccec23722ec03eae",
+        "5f24a6863316fd30b863e3c3724ed8775f54f14b"
+      ]
+    },
+    {
+      "id": "2026-11-29-separate-payment-calculators",
+      "date": "2026-11-29",
+      "category": "feature",
+      "notify": false,
+      "zh": {
+        "title": "全款、贷款和租赁独立测算",
+        "summary": "三个方案有独立页面和输入。对比页使用统一的比较期、年里程与资金回报率并排展示结果。"
+      },
+      "en": {
+        "title": "Separate cash, financing and lease calculators",
+        "summary": "Each plan gained its own page and inputs, with a side-by-side comparison using the same period, annual mileage and return on cash."
+      },
+      "sourceCommits": [
+        "a6acdd41046c4cb28458ae157595ec50352be504"
+      ]
+    },
+    {
+      "id": "2026-11-28-shared-analytics-consent",
+      "date": "2026-11-28",
+      "category": "feature",
+      "notify": false,
+      "zh": {
+        "title": "接入统一的访问统计设置",
+        "summary": "网站沿用 yutaozhou.com 的统计同意设置，可从页脚查看或撤回选择。"
+      },
+      "en": {
+        "title": "Shared analytics preferences",
+        "summary": "The calculator adopted the common yutaozhou.com analytics consent setting, with a footer link to review or withdraw your choice."
+      },
+      "sourceCommits": [
+        "18defce15fd643443e2df9e8bfde1c3fa8287ced",
+        "b725912af34c47f271825da9bbe1e7bcedd7f539",
+        "97c0f7589cfe3e6edc175ce75692a35d7937138e"
+      ]
+    },
+    {
+      "id": "2026-11-28-language-and-appearance",
+      "date": "2026-11-28",
+      "category": "feature",
+      "notify": false,
+      "zh": {
+        "title": "中英文与深浅色外观",
+        "summary": "页头新增语言和主题切换。浏览器会记住选择，首次访问默认英文。"
+      },
+      "en": {
+        "title": "English and Chinese with light and dark themes",
+        "summary": "Added language and theme controls that remember your choices. English became the default on a first visit."
+      },
+      "sourceCommits": [
+        "8c78056c5f295d4ea8805d0c96643ec39a755bcf",
+        "18defce15fd643443e2df9e8bfde1c3fa8287ced"
+      ]
+    },
+    {
+      "id": "2026-11-28-interactive-cost-route",
+      "date": "2026-11-28",
+      "category": "feature",
+      "notify": false,
+      "zh": {
+        "title": "互动用车费用路线",
+        "summary": "点击提车、用车和期末路标，可查看各阶段的现金流及成本明细。"
+      },
+      "en": {
+        "title": "Interactive vehicle cost route",
+        "summary": "Select a pickup, in-use or end-of-period checkpoint to inspect the cash flows and costs for that stage."
+      },
+      "sourceCommits": [
+        "30b52f1c3edcf9ea56007a67a1d692b5aab0618a"
+      ]
+    },
+    {
+      "id": "2026-11-28-vehicle-cost-calculator-launch",
+      "date": "2026-11-28",
+      "category": "feature",
+      "notify": false,
+      "zh": {
+        "title": "用车总账上线",
+        "summary": "首版比较全款、贷款和租赁的用车成本，计入折旧、资金成本、税费和日常开销。"
+      },
+      "en": {
+        "title": "Beyond the Sticker launched",
+        "summary": "The first release compared cash, financing and leasing with depreciation, opportunity cost, taxes and recurring expenses."
+      },
+      "sourceCommits": [
+        "48e6c20f418f244126a7d0c2bb934fcafd9295e2",
+        "cc9ab261433222f98b395be8e41803dee841af4f"
+      ]
+    }
+  ]
+}

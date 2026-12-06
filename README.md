@@ -31,6 +31,12 @@
 node --test
 ```
 
+## 公告与功能更新
+
+访客可在网站右下角的「通知与更新」查看功能历史。指定本站的公告使用站点 ID `beyond-the-sticker`。全站和定向公告都从同一个入口发布。[公共公告发布指南](https://github.com/Yutao-Zhou/Yutao-Zhou.github.io/blob/main/docs/site-notices.md)
+
+每次上线面向访客的新功能时，在 [功能更新记录](site-notices/updates.json) 增加一条带发布日期的中英文说明，并和功能一起发布。
+
 ## 页首图像
 
 `golden-hills-day.jpg` 和 `golden-hills-night.jpg` 是由 ImageGen 生成的加州金色丘陵公路日夜图。两张图使用同一视角和道路走向，随网站的浅色或深色模式切换。费用路标沿照片里的公路放置，提车在近处，期末在远处弯道。
