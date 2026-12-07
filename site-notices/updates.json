@@ -2,6 +2,20 @@
   "version": 1,
   "entries": [
     {
+      "id": "2026-12-06-cost-calculation-explanations",
+      "date": "2026-12-06",
+      "category": "feature",
+      "notify": false,
+      "zh": {
+        "title": "逐项查看费用怎么算",
+        "summary": "在公路费用明细和对比页，悬停、点按或用键盘选中带下划线的数字，可查看对应方案的公式和代入值。"
+      },
+      "en": {
+        "title": "See how each cost is calculated",
+        "summary": "Hover, tap, or focus an underlined amount in the route breakdown or comparison to see its formula and the values used for that plan."
+      }
+    },
+    {
       "id": "2026-12-05-site-notices",
       "date": "2026-12-05",
       "category": "feature",

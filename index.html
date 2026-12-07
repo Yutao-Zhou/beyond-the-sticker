@@ -14,11 +14,13 @@
       if (mode === "light" || mode === "dark") document.documentElement.dataset.theme = mode;
     } catch {}
   </script>
-  <link rel="stylesheet" href="./style.css?v=used-car">
+  <link rel="stylesheet" href="./style.css?v=cost-explanations">
   <link rel="stylesheet" href="./route.css?v=trade-in">
-  <script src="./model.js?v=used-car" defer></script>
-  <script src="./i18n.js?v=used-car" defer></script>
-  <script src="./app.js?v=used-car" defer></script>
+  <script src="./model.js?v=cost-explanations" defer></script>
+  <script src="./i18n.js?v=cost-explanations" defer></script>
+  <script src="./explanations.js?v=1" defer></script>
+  <script src="./calculation-help.js?v=1" defer></script>
+  <script src="./app.js?v=cost-explanations" defer></script>
   <script src="./privacy.js?v=shared-analytics" defer></script>
   <script type="module" src="./site-notices/widget.js" data-yz-notices="beyond-the-sticker"></script>
 </head>
@@ -85,7 +87,10 @@
             </div>
           </div>
           <div class="route-bottom">
-            <div class="route-detail" id="route-cost-details" aria-live="polite"></div>
+            <div>
+              <div class="route-detail" id="route-cost-details" aria-live="polite"></div>
+              <p class="calculation-hint" data-i18n>悬停或点按带下划线的数字查看算法。</p>
+            </div>
             <dl class="route-account" id="route-account" aria-label="成本结算" data-i18n-attr="aria-label"></dl>
           </div>
         </div>
@@ -95,6 +100,7 @@
         <div class="results-heading">
           <div>
             <h2 id="results-title" data-i18n>方案对比</h2>
+            <p class="calculation-hint" data-i18n>悬停或点按带下划线的数字查看算法。</p>
           </div>
           <p id="scope" class="scope"></p>
         </div>
@@ -157,5 +163,10 @@
       </div>
     </footer>
   </main>
+  <div id="calculation-help" class="calculation-help" role="tooltip" hidden>
+    <strong class="calculation-help-heading"></strong>
+    <p class="calculation-help-formula"></p>
+    <p class="calculation-help-detail" hidden></p>
+  </div>
 </body>
 </html>

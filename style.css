@@ -172,6 +172,17 @@ tbody tr.group-start th, tbody tr.group-start td { border-top: 2px solid var(--l
 .footer-tools { display: flex; align-items: baseline; justify-content: flex-end; gap: 8px 16px; flex-wrap: wrap; }
 .footer-tools a { color: var(--accent); text-decoration: underline; text-underline-offset: 3px; }
 
+.calculation-value { display: inline; max-width: 100%; appearance: none; border: 0; border-radius: 2px; background: transparent; padding: 0; color: inherit; font: inherit; text-align: inherit; text-decoration-line: underline; text-decoration-style: dotted; text-decoration-thickness: 1px; text-underline-offset: .2em; text-decoration-color: color-mix(in srgb, currentColor 60%, transparent); overflow-wrap: anywhere; cursor: help; }
+.calculation-value:is(:hover, [aria-expanded="true"]) { text-decoration-color: currentColor; }
+.calculation-value:focus-visible { outline-offset: 2px; }
+.bar button { border: 0; padding: 0; cursor: help; }
+.bar button:focus-visible { outline: 2px solid var(--ink); outline-offset: -3px; }
+.calculation-hint { margin-top: 8px; color: var(--muted); font-size: .8125rem; line-height: 1.5; }
+.calculation-help { position: fixed; z-index: 1000; width: max-content; max-width: min(350px, calc(100vw - 40px)); max-height: calc(100dvh - 20px); overflow: auto; padding: 12px 14px; border: 1px solid var(--selected-line); border-radius: 12px; color: var(--ink); background: var(--paper); box-shadow: 0 8px 28px #071b1440; font-size: .875rem; line-height: 1.5; overflow-wrap: anywhere; }
+.calculation-help-heading { display: block; margin-bottom: 6px; font-weight: 740; }
+.calculation-help-formula { font-variant-numeric: tabular-nums; }
+.calculation-help-detail { margin-top: 6px; color: var(--muted); white-space: pre-line; }
+
 @media (max-width: 1050px) {
   .shell { width: min(100% - 46px, 1224px); }
   .workspace { grid-template-columns: 280px minmax(0, 1fr); gap: 17px; }

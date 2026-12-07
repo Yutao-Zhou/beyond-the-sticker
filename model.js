@@ -160,6 +160,7 @@
     scenarios.push(finish("lease", leaseEvents, { vehicle: leaseVehicle, interest: leaseInterest, tax: leaseTax, fees: leaseFees }, {
       upfront: signing + leaseBase + monthlyTax - equity, payment: leaseBase + monthlyTax, endValue: 0, balance: 0, endsEarly: isPartial,
       tradeIn: { value: tradeIn.value, payoff: tradeIn.payoff, equity },
+      leaseCalculation: { cycles, residualValue, capCost, rentCharge, basePayment: leaseBase, monthlyTax, prepaidTax },
     }, leaseNotes));
     return { scenarios, months, distance };
   }
