@@ -17,6 +17,7 @@ let storageStatus = "参数保存在此浏览器";
 const invalidFields = { cash: [], finance: [], lease: [], used: [], compare: [] };
 const money = new Intl.NumberFormat("en-US", { style: "currency", currency: "USD", maximumFractionDigits: 0 });
 const preciseMoney = new Intl.NumberFormat("en-US", { style: "currency", currency: "USD", minimumFractionDigits: 2, maximumFractionDigits: 2 });
+const axisMoney = new Intl.NumberFormat("en-US", { style: "currency", currency: "USD", notation: "compact", maximumFractionDigits: 1 });
 const number = new Intl.NumberFormat("en-US", { maximumFractionDigits: 1 });
 const amount = (value) => value == null ? "—" : money.format(Math.abs(value) < 0.5 ? 0 : value);
 const svg = (drawing) => `<svg viewBox="0 0 24 24" aria-hidden="true">${drawing}</svg>`;
@@ -545,7 +546,7 @@ function renderChart() {
     const description = scenario.available ? Object.entries(scenario.chart).map(([key, value]) => `${t(parts[key])} ${amount(value / divisor)}`).join(isEnglish() ? ", " : "，") : t("待补充参数");
     const value = scenario.available ? explained(scenario, view, view === "monthly" ? "等效月均" : "全期真实成本", amount(scenario.total / divisor)) : "—";
     return `<div class="chart-row"><span class="chart-label">${t(methods[scenario.key].title)}</span><div class="bar" role="group" aria-label="${description}">${segments}</div><span class="chart-value">${value}</span></div>`;
-  }).join("") + `<div class="chart-axis" aria-hidden="true"><span>$0</span><span>${amount(top / 2)}</span><span>${amount(top)}</span></div>`;
+  }).join("") + `<div class="chart-axis" aria-hidden="true"><span>$0</span><span>${axisMoney.format(top / 2)}</span><span>${axisMoney.format(top)}</span></div>`;
   const note = byId("chart-note");
   note.hidden = !containsCredit;
   note.textContent = containsCredit ? t("条形显示正向费用，右侧净成本已扣除负项。负项金额见费用明细。") : "";

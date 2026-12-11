@@ -2,6 +2,20 @@
   "version": 1,
   "entries": [
     {
+      "id": "2026-12-10-single-line-comparison-amounts",
+      "date": "2026-12-10",
+      "category": "feature",
+      "notify": false,
+      "zh": {
+        "title": "对比页金额单行显示",
+        "summary": "共同假设移到对比卡片上方，各方案的提车现金、月供和全期成本保留完整金额，在窄屏上也不会从中间断开。"
+      },
+      "en": {
+        "title": "Single-line amounts on Compare",
+        "summary": "Shared assumptions sit above wider comparison cards. Pickup cash, monthly payments, and total costs stay intact on narrow screens."
+      }
+    },
+    {
       "id": "2026-12-10-compare-and-quote-tools",
       "date": "2026-12-10",
       "category": "feature",
