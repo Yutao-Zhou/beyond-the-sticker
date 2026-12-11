@@ -64,6 +64,14 @@ window.StickerExplanations = (() => {
         return [text(`Σ 每月净支出 × [(1 + ${rate(p.capitalRate)})^(剩余月数 ÷ 12) − 1]`, `Σ monthly net outlay × [(1 + ${rate(p.capitalRate)})^(months remaining ÷ 12) − 1]`), text("每笔支出或回款按发生时间折算到比较期末。折抵净值在提车时计入。", "Each outflow or receipt is compounded from its date to the end of the comparison. Trade-in equity is included at pickup.")];
       case "purchase":
         return [`max(0, ${usd(p.price)} − ${usd(p.purchaseRebate)})`, text("购车成交价减购车优惠。", "Agreed purchase price less the purchase rebate, floored at zero.")];
+      case "purchaseSubtotal": {
+        const { priceAfterRebate, purchaseTax } = window.AutoLedger.purchaseQuote(p);
+        return [sumMoney([priceAfterRebate, purchaseTax, p.purchaseFees]), text("优惠后车价加销售税和一次性购车杂费。", "Price after rebates plus sales tax and one-time purchase fees.")];
+      }
+      case "quoteDifference": {
+        const { purchaseTotal } = window.AutoLedger.purchaseQuote(p);
+        return [`|${usd(p.dealerTotal)} − ${usd(p.dealerRegistration)} − ${usd(purchaseTotal)}|`, text("经销商总额扣掉已另计的注册费后，与计算器小计相差的金额。", "Absolute difference between the dealer total after removing registration counted separately and the calculator subtotal.")];
+      }
       case "vehicle":
         return lease
           ? [`${lease.cycles} × ${usd(p.leaseDown)} + ${months} × (${usd(lease.basePayment)} − ${usd(lease.rentCharge)})`, text("累计租赁首付加未税月租。估算模式已单列的融资费从月租中扣除。", "Total lease down payments plus pre-tax rent, less any rent charge shown separately in estimate mode.")]

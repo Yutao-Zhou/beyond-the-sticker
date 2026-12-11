@@ -2,6 +2,20 @@
   "version": 1,
   "entries": [
     {
+      "id": "2026-12-10-compare-and-quote-tools",
+      "date": "2026-12-10",
+      "category": "feature",
+      "notify": false,
+      "zh": {
+        "title": "并排核对提车现金、月供和全期成本",
+        "summary": "「对比」标出仍在使用示例报价的方案，并并列显示提车现金、实际月供或月租及全期成本。各方案可复制所选车辆资料，买车方案可核对经销商落地价。"
+      },
+      "en": {
+        "title": "Compare pickup cash, monthly payments, and total cost",
+        "summary": "Compare shows all three figures and marks sample quote values. Copy selected vehicle details between plans, or check a dealer’s out-the-door price on a purchase plan."
+      }
+    },
+    {
       "id": "2026-12-06-cost-calculation-explanations",
       "date": "2026-12-06",
       "category": "feature",

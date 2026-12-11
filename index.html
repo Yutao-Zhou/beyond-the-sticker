@@ -14,13 +14,13 @@
       if (mode === "light" || mode === "dark") document.documentElement.dataset.theme = mode;
     } catch {}
   </script>
-  <link rel="stylesheet" href="./style.css?v=cost-explanations">
+  <link rel="stylesheet" href="./style.css?v=quote-tools">
   <link rel="stylesheet" href="./route.css?v=trade-in">
-  <script src="./model.js?v=cost-explanations" defer></script>
-  <script src="./i18n.js?v=cost-explanations" defer></script>
+  <script src="./model.js?v=quote-tools" defer></script>
+  <script src="./i18n.js?v=quote-tools" defer></script>
   <script src="./explanations.js?v=1" defer></script>
   <script src="./calculation-help.js?v=1" defer></script>
-  <script src="./app.js?v=cost-explanations" defer></script>
+  <script src="./app.js?v=quote-tools" defer></script>
   <script src="./privacy.js?v=shared-analytics" defer></script>
   <script type="module" src="./site-notices/widget.js" data-yz-notices="beyond-the-sticker"></script>
 </head>
@@ -60,6 +60,10 @@
           <button class="reset" type="button" id="reset" data-i18n>重置</button>
         </div>
         <p class="settings-context" id="common-note" data-i18n hidden>四个方案使用同一比较期、年里程和资金回报率。</p>
+        <div class="settings-actions" id="vehicle-actions">
+          <button class="secondary-button" type="button" id="copy-vehicle" aria-haspopup="dialog" data-i18n>复制车辆资料</button>
+          <p class="field-hint" id="copy-status" role="status"></p>
+        </div>
         <p class="error" role="status" id="invalid" hidden></p>
         <form id="inputs" novalidate></form>
         <div class="storage">
@@ -100,12 +104,12 @@
         <div class="results-heading">
           <div>
             <h2 id="results-title" data-i18n>方案对比</h2>
-            <p class="calculation-hint" data-i18n>悬停或点按带下划线的数字查看算法。</p>
           </div>
           <p id="scope" class="scope"></p>
         </div>
         <div class="scenario-grid" id="scenarios"></div>
         <div class="insight" id="insight" aria-live="polite"></div>
+        <p class="comparison-note" data-i18n>租赁提车现金包含首期月租。全期成本含日常用车支出和资金机会成本。点按带下划线的数字查看算法。</p>
 
         <section class="panel chart-panel" aria-labelledby="chart-title">
           <div class="chart-top">
@@ -126,7 +130,7 @@
           <div class="chart-top">
             <div>
               <h3 id="details-title" data-i18n>费用与现金流明细</h3>
-              <p data-i18n>金额以美元计，四舍五入至整数。</p>
+              <p data-i18n>金额以美元计。每英里成本显示到美分。</p>
             </div>
           </div>
           <div class="table-wrap" tabindex="0" aria-label="各方案费用明细，可横向滚动" data-i18n-attr="aria-label">
@@ -163,6 +167,24 @@
       </div>
     </footer>
   </main>
+  <dialog class="vehicle-dialog" id="vehicle-dialog" aria-labelledby="copy-title">
+    <form id="copy-form">
+      <h2 id="copy-title" data-i18n>复制车辆资料</h2>
+      <p class="field-hint" id="copy-destination"></p>
+      <div class="field">
+        <label for="copy-source" data-i18n>从哪个方案复制</label>
+        <div class="field-control"><select id="copy-source" autofocus></select></div>
+      </div>
+      <fieldset class="copy-groups">
+        <legend data-i18n>选择要复制的资料</legend>
+        <div id="copy-options"></div>
+      </fieldset>
+      <div class="copy-buttons">
+        <button class="secondary-button" type="button" id="copy-cancel" data-i18n>取消</button>
+        <button class="primary-button" type="submit" id="copy-apply" data-i18n>复制到此方案</button>
+      </div>
+    </form>
+  </dialog>
   <div id="calculation-help" class="calculation-help" role="tooltip" hidden>
     <strong class="calculation-help-heading"></strong>
     <p class="calculation-help-formula"></p>

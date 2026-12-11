@@ -33,21 +33,26 @@
     return { payment, payments, balance, interest };
   }
 
+  function purchaseQuote(p) {
+    const priceAfterRebate = Math.max(0, p.price - p.purchaseRebate);
+    const taxDeduction = Math.min(p.tradeInTaxDeduction, p.tradeInValue, p.price);
+    const purchaseTax = (p.price - taxDeduction) * p.purchaseTax / 100;
+    const purchaseTotal = priceAfterRebate + purchaseTax + p.purchaseFees;
+    return { priceAfterRebate, taxDeduction, purchaseTax, purchaseTotal };
+  }
+
   function calculate(inputs = {}) {
     const p = { ...defaults, ...inputs };
     const months = p.months;
     const monthlyGrowth = Math.log1p(p.capitalRate / 100) / 12;
     const distance = p.miles * months / 12;
     const fuel = p.engine === "gas" ? p.miles / p.mpg * p.gasPrice : p.miles / 100 * p.kwh * p.electricPrice;
-    const priceAfterRebate = Math.max(0, p.price - p.purchaseRebate);
     const equity = p.tradeInValue - p.tradeInPayoff;
-    const taxDeduction = Math.min(p.tradeInTaxDeduction, p.tradeInValue, p.price);
-    const purchaseTax = (p.price - taxDeduction) * p.purchaseTax / 100;
+    const { priceAfterRebate, taxDeduction, purchaseTax, purchaseTotal } = purchaseQuote(p);
     const tradeIn = {
       value: p.tradeInValue, payoff: p.tradeInPayoff, equity,
       taxSavings: taxDeduction * p.purchaseTax / 100,
     };
-    const purchaseTotal = priceAfterRebate + purchaseTax + p.purchaseFees;
     const financeTotal = purchaseTotal + p.loanFees;
     const appliedEquity = Math.min(Math.max(equity, 0), financeTotal);
     const rolledDebt = p.tradeInDebt === "roll" ? Math.max(-equity, 0) : 0;
@@ -165,7 +170,7 @@
     return { scenarios, months, distance };
   }
 
-  const model = { calculate, defaults, loanSchedule };
+  const model = { calculate, defaults, loanSchedule, purchaseQuote };
   if (typeof module === "object" && module.exports) module.exports = model;
   else window.AutoLedger = model;
 })();

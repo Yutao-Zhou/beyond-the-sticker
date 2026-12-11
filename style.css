@@ -71,6 +71,13 @@ nav a:hover { background: var(--line); }
 h2, .settings-top h1 { font-size: clamp(1.33rem, 2.4vw, 1.75rem); line-height: 1.2; letter-spacing: -.041em; }
 .settings-top h1 { font-size: 1.32rem; }
 .settings-context { padding: 0 21px 14px; color: var(--muted); font-size: .875rem; line-height: 1.5; }
+.settings-actions { display: grid; justify-items: start; gap: 6px; padding: 0 21px 15px; }
+.settings-actions p:empty { display: none; }
+.secondary-button, .primary-button { min-height: 40px; padding: 7px 12px; border: 1px solid var(--selected-line); border-radius: 8px; font-size: .875rem; font-weight: 720; }
+.secondary-button { color: var(--accent); background: var(--selected); }
+.secondary-button:hover, .primary-button:hover { border-color: var(--accent); }
+.primary-button { color: var(--paper); background: var(--accent); border-color: var(--accent); }
+.primary-button:disabled { color: var(--muted); background: var(--raised); border-color: var(--line); cursor: default; }
 .reset { min-height: 36px; border-radius: 8px; padding: 0 9px; border: 1px solid var(--line); background: var(--paper); color: var(--muted); font-size: .875rem; white-space: nowrap; }
 .reset:hover { border-color: var(--accent); color: var(--ink); }
 summary { cursor: pointer; list-style: none; }
@@ -99,13 +106,28 @@ details[open] > summary::after { transform: translateY(2px) rotate(225deg); }
 .field-hint { font-size: .81rem; color: var(--muted); line-height: 1.5; }
 .trade-in-summary, .trade-in-note { grid-column: 1 / -1; }
 .trade-in-summary { padding: 9px 10px; border-radius: 8px; background: var(--raised); color: var(--ink); font-size: .875rem; font-weight: 650; }
+.quote-check { grid-column: 1 / -1; display: grid; gap: 6px; padding: 9px 10px; border-radius: 8px; background: var(--raised); color: var(--muted); font-size: .83rem; line-height: 1.45; }
+.quote-check strong { color: var(--ink); font-variant-numeric: tabular-nums; }
+.vehicle-dialog { width: min(490px, calc(100% - 28px)); max-height: calc(100dvh - 28px); padding: 22px; border: 1px solid var(--selected-line); border-radius: 16px; color: var(--ink); background: var(--paper); box-shadow: 0 14px 52px #071b1466; }
+.vehicle-dialog::backdrop { background: #0a252255; }
+.vehicle-dialog form { display: grid; gap: 13px; }
+.vehicle-dialog h2 { font-size: 1.32rem; }
+.copy-groups { min-width: 0; border: 0; margin: 0; padding: 0; }
+.copy-groups legend { padding: 0 0 6px; font-size: .875rem; font-weight: 650; }
+#copy-options { display: grid; gap: 6px; }
+.copy-option { display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: center; gap: 10px; padding: 9px 10px; border: 1px solid var(--line); border-radius: 8px; cursor: pointer; }
+.copy-option:has(input:checked) { background: var(--selected); border-color: var(--selected-line); }
+.copy-option input { inline-size: 16px; block-size: 16px; margin: 0; accent-color: var(--accent); }
+.copy-option strong { display: block; font-size: .875rem; }
+.copy-option small { display: block; margin-top: 3px; color: var(--muted); font-size: .79rem; line-height: 1.4; }
+.copy-buttons { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 8px; }
 .storage { display: grid; gap: 7px; padding: 13px 21px; border-top: 1px solid var(--line); background: var(--raised); font-size: .8125rem; color: var(--muted); }
 .storage a, .scenario-edit { width: fit-content; color: var(--accent); font-weight: 700; text-decoration: underline; text-underline-offset: 3px; }
 
 .results-heading { min-height: 41px; display: flex; align-items: center; justify-content: space-between; margin: 0 0 15px; gap: 10px; padding-bottom: 2px; }
 .scope { flex: 0 0 auto; border: 1px solid var(--line); border-radius: 100px; padding: 7px 11px; color: var(--muted); background: var(--raised); font-size: .83rem; white-space: nowrap; }
 .scenario-grid { display: grid; grid-template-columns: repeat(4, minmax(0,1fr)); gap: 12px; }
-.scenario { position: relative; min-width: 0; border: 1px solid var(--line); border-radius: 16px; background: var(--paper); padding: 15px 16px 13px; }
+.scenario { position: relative; display: flex; flex-direction: column; min-width: 0; border: 1px solid var(--line); border-radius: 16px; background: var(--paper); padding: 14px; }
 .scenario.best { border-color: var(--selected-line); background: var(--selected); }
 .scenario-heading { min-height: 38px; display: flex; align-items: center; flex-wrap: wrap; gap: 7px; }
 .scenario h3 { font-size: 1rem; }
@@ -115,22 +137,26 @@ details[open] > summary::after { transform: translateY(2px) rotate(225deg); }
 .scenario-icon svg { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 1.65; stroke-linecap: round; stroke-linejoin: round; }
 .finance .scenario-icon { background: var(--finance-icon-bg); color: var(--finance-icon); }
 .lease .scenario-icon { background: var(--lease-icon-bg); color: var(--lease-icon); }
-.main-figure { margin-top: 10px; display: flex; align-items: baseline; flex-wrap: wrap; gap: 3px 4px; font-variant-numeric: tabular-nums; }
-.main-figure strong { font-size: clamp(1.65rem, 3vw, 2.36rem); font-weight: 800; letter-spacing: -.062em; line-height: 1.07; overflow-wrap: anywhere; }
-.main-figure span { color: var(--muted); font-size: .79rem; }
-.best .main-figure strong { color: var(--accent); }
-.card-total { margin-top: 8px; font-size: .825rem; color: var(--muted); font-variant-numeric: tabular-nums; }
-.card-total b { color: var(--ink); font-weight: 740; }
-.card-extra { margin-top: 11px; padding-top: 9px; border-top: 1px solid var(--line); display: flex; align-items: center; justify-content: space-between; gap: 3px 6px; flex-wrap: wrap; color: var(--muted); font-size: .78rem; }
+.scenario-metrics { margin: 8px 0 0; font-variant-numeric: tabular-nums; }
+.scenario-metrics div { display: flex; justify-content: space-between; align-items: baseline; gap: 4px 8px; padding: 8px 0; border-top: 1px solid var(--line); line-height: 1.35; }
+.scenario-metrics dt { color: var(--muted); font-size: .79rem; }
+.scenario-metrics dd { min-width: 0; margin: 0; text-align: right; font-size: .86rem; font-weight: 740; overflow-wrap: anywhere; }
+.scenario-metrics .main-figure { display: block; padding: 0 0 10px; border: 0; }
+.main-figure dd { text-align: left; font-size: clamp(1.55rem, 2.6vw, 2.2rem); line-height: 1.14; letter-spacing: -.06em; font-weight: 800; }
+.best .main-figure dd { color: var(--accent); }
+.scenario-sample { border-top: 1px solid var(--line); padding-top: 7px; color: var(--muted); font-size: .74rem; line-height: 1.4; }
+.scenario-footer { display: flex; flex-wrap: wrap; align-items: baseline; gap: 5px 8px; margin-top: auto; padding-top: 9px; }
 .winner-label { color: var(--accent); border-radius: 99px; padding: 2px 7px; background: var(--badge-bg); font-size: .73rem; font-weight: 800; }
-.card-extra b { font-variant-numeric: tabular-nums; color: var(--ink); }
 .unavailable { margin-top: 12px; color: var(--muted); font-size: .875rem; line-height: 1.55; }
-.scenario-edit { display: block; margin-top: 9px; font-size: .875rem; line-height: 1.45; }
+.scenario-edit { font-size: .825rem; line-height: 1.45; }
 .scenario-status { margin-top: 8px; color: var(--warning-ink); font-size: .8125rem; line-height: 1.5; }
 .error { border: 1px solid var(--warning-line); border-radius: 10px; color: var(--warning-ink); background: var(--warning-bg); margin: 0 13px 13px; padding: 10px 12px; font-size: .875rem; line-height: 1.45; }
-.insight { display: flex; align-items: flex-start; gap: 11px; margin: 13px 0 17px; border-radius: 11px; border: 1px solid var(--selected-line); background: var(--selected); padding: 10px 13px; color: var(--ink); font-size: .875rem; line-height: 1.48; }
+.insight { display: flex; align-items: flex-start; gap: 11px; margin: 13px 0 8px; border-radius: 11px; border: 1px solid var(--selected-line); background: var(--selected); padding: 10px 13px; color: var(--ink); font-size: .875rem; line-height: 1.48; }
 .insight svg { flex: 0 0 auto; width: 16px; height: 16px; margin-top: 2px; fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; }
 .insight:empty { display: none; }
+.comparison-sample-note, .comparison-note { color: var(--muted); font-size: .8125rem; line-height: 1.5; }
+.comparison-sample-note { margin-top: 4px; }
+.comparison-note { margin: 0 3px 15px; }
 .chart-panel, .details-panel { padding: 19px 20px; margin-bottom: 16px; }
 .chart-top { display: flex; justify-content: space-between; align-items: center; gap: 10px; }
 .chart-top h3 { font-size: 1.13rem; letter-spacing: -.016em; }
@@ -183,12 +209,15 @@ tbody tr.group-start th, tbody tr.group-start td { border-top: 2px solid var(--l
 .calculation-help-formula { font-variant-numeric: tabular-nums; }
 .calculation-help-detail { margin-top: 6px; color: var(--muted); white-space: pre-line; }
 
+@media (max-width: 1160px) {
+  .scenario-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
 @media (max-width: 1050px) {
   .shell { width: min(100% - 46px, 1224px); }
   .workspace { grid-template-columns: 280px minmax(0, 1fr); gap: 17px; }
   .scenario { padding-inline: 11px; }
-  .scenario-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
-  .field-grid, .settings-top, .settings-context, .config summary, .storage { padding-inline: 15px; }
+  .scenario-grid { gap: 8px; }
+  .field-grid, .settings-top, .settings-context, .settings-actions, .config summary, .storage { padding-inline: 15px; }
 }
 @media (max-width: 780px) {
   .shell { width: calc(100% - 34px); }
@@ -215,12 +244,10 @@ tbody tr.group-start th, tbody tr.group-start td { border-top: 2px solid var(--l
   .results-heading { flex-wrap: wrap; }
   .scope { padding: 4px 8px; }
   .scenario-grid { grid-template-columns: 1fr; }
-  .scenario { padding: 11px 14px; display: grid; grid-template-columns: 1fr 1fr; align-items: center; gap: 4px 9px; }
+  .scenario { padding: 11px 14px; }
   .scenario-heading { min-height: auto; }
-  .main-figure { justify-content: flex-end; margin-top: 0; text-align: right; }
-  .card-total { margin: 3px 0 0; }
-  .card-extra { justify-content: end; text-align: right; margin: 3px 0 0; padding: 0; border: 0; }
-  .unavailable, .scenario-edit, .scenario-status { grid-column: 1 / -1; margin-top: 3px; }
+  .scenario-metrics .main-figure { display: flex; }
+  .main-figure dd { text-align: right; }
   .chart-panel, .details-panel { padding: 15px 12px; }
   .chart-row { grid-template-columns: 60px minmax(0, 1fr) minmax(65px, auto); gap: 6px; }
   .chart-axis { margin-inline: 66px 71px; }

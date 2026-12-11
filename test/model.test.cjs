@@ -1,12 +1,26 @@
 const test = require("node:test");
 const assert = require("node:assert/strict");
-const { calculate } = require("../model.js");
+const { calculate, defaults, purchaseQuote } = require("../model.js");
 
 function near(actual, expected) {
   assert.ok(Math.abs(actual - expected) < 1e-6, `Expected ${expected}, got ${actual}`);
 }
 
 const noRunningCosts = { miles: 0, insurance: 0, maintenance: 0, registration: 0 };
+
+test("dealer subtotal uses the modeled rebate and tax deduction before trade equity and loan fees", () => {
+  const inputs = {
+    ...defaults, price: 25000, purchaseRebate: 2000, purchaseTax: 8.5, purchaseFees: 650,
+    tradeInValue: 5000, tradeInPayoff: 3000, tradeInTaxDeduction: 6000,
+    loanFees: 450, initialCosts: 200, registration: 400,
+  };
+  const quote = purchaseQuote(inputs);
+  const [cash, finance] = calculate(inputs).scenarios;
+  near(quote.purchaseTax, 1700);
+  near(quote.purchaseTotal, 25350);
+  near(cash.upfront, quote.purchaseTotal + inputs.initialCosts - cash.tradeIn.equity);
+  near(finance.principal + inputs.down + finance.tradeIn.appliedEquity, quote.purchaseTotal + inputs.loanFees);
+});
 
 test("scenario breakdowns reconcile to the future value of their cash flows", () => {
   for (const scenario of calculate().scenarios) {
