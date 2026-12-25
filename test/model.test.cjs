@@ -22,6 +22,75 @@ test("dealer subtotal uses the modeled rebate and tax deduction before trade equ
   near(finance.principal + inputs.down + finance.tradeIn.appliedEquity, quote.purchaseTotal + inputs.loanFees);
 });
 
+test("contract interest controls payments independently of disclosed APR and financed fees", () => {
+  const inputs = { price: 30000, down: 0, purchaseTax: 0, purchaseFees: 0, loanFees: 900,
+    loanTerm: 60, loanRate: 6, apr: 7 };
+  const loan = calculate(inputs).scenarios[1];
+  const otherApr = calculate({ ...inputs, apr: 12 }).scenarios[1];
+  near(loan.principal, 30900);
+  near(loan.payment, 597.3835672593227);
+  near(otherApr.payment, loan.payment);
+  near(otherApr.total, loan.total);
+  const zeroRate = calculate({ ...inputs, loanRate: 0 }).scenarios[1];
+  near(zeroRate.payment, 515);
+  near(zeroRate.breakdown.interest, 0);
+});
+
+test("dealer registration reconciles the cash quote and can be paid or financed without double counting", () => {
+  const inputs = { ...defaults, ...noRunningCosts, price: 30000, resale: 0, purchaseTax: 8.5, purchaseFees: 500,
+    registration: 600, firstRegistration: 600, loanRate: 0, capitalRate: 0, months: 36 };
+  const quote = purchaseQuote(inputs);
+  const [cash, financed] = calculate(inputs).scenarios;
+  const [, paid] = calculate({ ...inputs, registrationPayment: "cash" }).scenarios;
+  near(quote.purchaseTotal, 33650);
+  near(cash.upfront, 33650);
+  near(cash.timeline.start.firstRegistration, 600);
+  near(cash.timeline.drive.registration, 1200);
+  near(cash.breakdown.registration, 1800);
+  near(financed.principal, quote.purchaseTotal - inputs.down);
+  near(financed.upfront, inputs.down);
+  near(financed.registrationCalculation.financed, 600);
+  near(paid.principal, financed.principal - 600);
+  near(paid.upfront, inputs.down + 600);
+  near(paid.timeline.start.firstRegistration, 600);
+  for (const scenario of [cash, financed, paid]) {
+    near(scenario.breakdown.registration, 1800);
+    near(scenario.total, cash.total);
+    near(Object.values(scenario.chart).reduce((total, value) => total + value, 0), scenario.total);
+    near(Object.values(scenario.timeline.start).reduce((total, value) => total + value, 0), scenario.upfront);
+  }
+});
+
+test("initial registration is paid in full for short ownership, and blank or zero are distinct", () => {
+  const inputs = { ...noRunningCosts, months: 6, registration: 600, ownershipTax: 120, capitalRate: 10 };
+  const ordinary = calculate(inputs).scenarios[0];
+  const paid = calculate({ ...inputs, firstRegistration: 600 }).scenarios[0];
+  const free = calculate({ ...inputs, firstRegistration: 0 }).scenarios[0];
+  near(paid.upfront - ordinary.upfront, 600);
+  near(paid.breakdown.registration, 660);
+  near(paid.timeline.drive.registration, 60);
+  near(ordinary.breakdown.registration, 360);
+  near(free.breakdown.registration, 60);
+  const noRegistration = calculate({ ...inputs, registration: 0 }).scenarios[0];
+  near(paid.total - noRegistration.total, 600 * Math.sqrt(1.1));
+});
+
+test("each replacement lease registers once and only charges uncovered renewal months", () => {
+  const inputs = { ...noRunningCosts, months: 48, leaseTerm: 24, registration: 300,
+    firstRegistration: 600, ownershipTax: 120, capitalRate: 0 };
+  const lease = calculate(inputs).scenarios[2];
+  near(lease.timeline.start.firstRegistration, 600);
+  near(lease.timeline.drive.firstRegistration, 600);
+  near(lease.timeline.drive.registration, 1080);
+  near(lease.breakdown.registration, 2280);
+  near(lease.registrationCalculation.renewalMonths, 24);
+  near(lease.upfront - calculate({ ...inputs, firstRegistration: null }).scenarios[2].upfront, 600);
+  near(Object.values(lease.chart).reduce((total, value) => total + value, 0), lease.total);
+  const partial = calculate({ ...inputs, months: 32, exitFee: 0 }).scenarios[2];
+  near(partial.registrationCalculation.renewalMonths, 12);
+  near(partial.breakdown.registration, 1820);
+});
+
 test("scenario breakdowns reconcile to the future value of their cash flows", () => {
   for (const scenario of calculate().scenarios) {
     near(Object.values(scenario.breakdown).reduce((sum, value) => sum + (value ?? 0), 0), scenario.total);

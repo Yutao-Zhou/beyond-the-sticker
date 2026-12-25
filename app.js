@@ -42,22 +42,34 @@ const purchaseDetails = {
   fields: [dollar("price", "购车成交价"), dollar("resale", "期末卖车价")],
 };
 const loanTerms = { title: "贷款参数", open: true, fields: [
-  dollar("down", "贷款现金首付"), numeric("apr", "贷款利率 APR", "%", 0, 100),
+  dollar("down", "贷款现金首付"),
+  numeric("loanRate", "合同利率", "%", 0, 100, { hint: "用合同上的 Interest Rate 计算月供。" }),
   numeric("loanTerm", "贷款期", "月", 1, 120, { whole: true }), dollar("loanFees", "贷款手续费"),
+  numeric("apr", "APR（参考）", "%", 0, 100, { full: true, optional: true, hint: "APR 可能包含融资费用，供核对报价使用。月供按合同利率计算，贷款手续费另计入本金。" }),
 ] };
+const firstRegistrationField = dollar("firstRegistration", "首年注册费（经销商收取）", {
+  full: true, optional: true,
+  hint: "单独填写报价中的首年注册费。购车杂费或签约费应扣除这笔金额。留空按年注册费估算，首年免收可填 0。",
+});
+const registrationPaymentField = select("registrationPayment", "首年注册费支付方式", {
+  financed: "计入贷款本金", cash: "提车时现金支付",
+}, {
+  full: true, when: (get) => get("purchaseMethod")?.value !== "cash" && get("firstRegistration").valueAsNumber > 0,
+});
 const purchaseCosts = {
   title: "购车税费",
   fields: [
     numeric("purchaseTax", "购车销售税率", "%", 0, 100), dollar("purchaseFees", "一次性购车杂费"),
     dollar("purchaseRebate", "购车优惠", { full: true, hint: "默认以优惠前的成交价为税基。" }),
+    firstRegistrationField,
   ],
 };
+const financePurchaseCosts = { ...purchaseCosts, fields: [...purchaseCosts.fields, registrationPaymentField] };
 const quoteCheck = {
   title: "核对经销商落地价", quoteCheck: true,
-  note: "输入优惠后、扣除旧车净值和计入贷款费用之前的落地价。若首年注册费已计入年度注册费，请把它从一次性购车杂费里去掉，并在这里单独填入。",
+  note: "输入优惠后、扣除旧车净值和计入贷款费用之前的落地价。计算器总额包含购车税费中单独填写的首年注册费。",
   fields: [
     dollar("dealerTotal", "经销商报价总额", { full: true, optional: true }),
-    dollar("dealerRegistration", "已计入年注册费的首年注册费", { full: true, optional: true, hint: "仅当经销商报价已包含这笔费用时填写。" }),
   ],
 };
 const tradeTaxField = dollar("tradeInTaxDeduction", "可从购车税基扣除的折抵额", {
@@ -82,7 +94,7 @@ const operatingCosts = [
     title: "保险、保养与注册",
     fields: [
       dollar("insurance", "年保险"), dollar("maintenance", "年保养与维修"),
-      dollar("registration", "年注册费"), dollar("ownershipTax", "年车辆持有税"),
+      dollar("registration", "年注册费", { hint: "若已单填首年注册费，这里用于估算每辆车第二年起的续期费用。" }), dollar("ownershipTax", "年车辆持有税"),
       dollar("other", "年其他费用", { full: true, hint: "可填停车、过路费等。" }),
     ],
   },
@@ -101,7 +113,7 @@ const groups = {
   cash: [purchaseDetails, tradeInSettings([tradeTaxField]), purchaseCosts, quoteCheck, ...operatingCosts],
   finance: [
     purchaseDetails, loanTerms,
-    tradeInSettings([tradeTaxField, tradeDebtField]), purchaseCosts, quoteCheck, ...operatingCosts,
+    tradeInSettings([tradeTaxField, tradeDebtField]), financePurchaseCosts, quoteCheck, ...operatingCosts,
   ],
   lease: [
     { title: "租赁参数", open: true, fields: [
@@ -119,6 +131,7 @@ const groups = {
       select("leaseTaxTiming", "租赁计税方式", { monthly: "月租按月计税", upfront: "签约时预缴月租税", manual: "填写整份租约税额" }, { full: true }),
       numeric("leaseTax", "租赁销售税率", "%", 0, 100, { full: true, when: ["leaseTaxTiming", ["monthly", "upfront"]], hint: "租赁首付的税在签约时支付。" }),
       dollar("leaseFixedTax", "单份租约总税额", { full: true, when: ["leaseTaxTiming", "manual"], hint: "以报价为准，计入签约支出。" }),
+      firstRegistrationField,
     ] },
     { title: "里程限制与还车", fields: [
       numeric("leaseMiles", "每年包含里程", "mi", 0, 200000, { whole: true }), dollar("overage", "超里程费 / mi"),
@@ -134,7 +147,7 @@ const groups = {
       dollar("initialCosts", "验车及初期整备", { full: true, hint: "例如购前检测、换轮胎或到手维修。按提车时现金支出计算。" }),
     ] },
     { ...loanTerms, when: ["purchaseMethod", "finance"] },
-    tradeInSettings([tradeTaxField, tradeDebtField]), purchaseCosts, quoteCheck, ...operatingCosts,
+    tradeInSettings([tradeTaxField, tradeDebtField]), financePurchaseCosts, quoteCheck, ...operatingCosts,
   ],
   compare: [{ fields: [
     numeric("months", "比较期", "月", 1, 120, { whole: true }), numeric("miles", "年行驶里程", "mi", 0, 200000, { whole: true }),
@@ -156,10 +169,14 @@ function fieldMarkup(page, field) {
   const control = options
     ? `<select id="${id}"${description}>${Object.entries(options).map(([value, text]) => `<option value="${value}" data-i18n>${text}</option>`).join("")}</select>`
     : `<input id="${id}" type="number" inputmode="${whole ? "numeric" : "decimal"}" min="${min}" max="${max}" step="${whole ? 1 : "any"}" ${optional ? 'placeholder="可留空" data-i18n-attr="placeholder"' : "required"}${description}>`;
+  const review = key === "loanRate" ? `<div class="rate-review" id="review-${id}" hidden>
+      <p class="field-hint" data-i18n>此前保存的 APR 已带入合同利率，请核对合同上的 Interest Rate。</p>
+      <button class="secondary-button" type="button" data-confirm-loan-rate data-i18n>确认合同利率</button>
+    </div>` : "";
   return `<div class="field${full ? " full" : ""}" id="field-${id}">
     <label for="${id}" data-i18n>${label}</label>
     <div class="field-control">${prefix ? '<span class="unit prefix" aria-hidden="true">$</span>' : ""}${control}${unit && !prefix ? `<span class="unit" aria-hidden="true" data-i18n>${unit}</span>` : ""}</div>
-    ${hint ? `<span class="field-hint" id="hint-${id}" data-i18n>${hint}</span>` : ""}
+    ${hint ? `<span class="field-hint" id="hint-${id}" data-i18n>${hint}</span>` : ""}${review}
   </div>`;
 }
 
@@ -180,12 +197,22 @@ const pageNames = { cash: "全款参数", finance: "贷款方案参数", lease: 
 
 function normalizeInputs(page, saved = {}) {
   const sample = page === "used" ? usedDefaults : defaults;
-  return Object.fromEntries(fieldsByPage[page].map(({ key, options, min, max, whole, optional }) => {
-    const value = saved?.[key];
+  const values = { ...saved };
+  const hasLoan = page === "finance" || page === "used";
+  const legacyRate = hasLoan && !Object.hasOwn(values, "loanRate") &&
+    Number.isFinite(values.apr) && values.apr >= 0 && values.apr <= 100;
+  if (legacyRate) values.loanRate = values.apr;
+  if (!Object.hasOwn(values, "firstRegistration") && Number.isFinite(values.dealerRegistration) && values.dealerRegistration > 0) {
+    values.firstRegistration = values.dealerRegistration;
+  }
+  const normalized = Object.fromEntries(fieldsByPage[page].map(({ key, options, min, max, whole, optional }) => {
+    const value = values[key];
     const valid = options ? Object.hasOwn(options, value) : (optional && value === null) ||
       (Number.isFinite(value) && value >= min && value <= max && (!whole || Number.isInteger(value)));
     return [key, valid ? value : sample[key] ?? null];
   }));
+  if (hasLoan) normalized.loanRateReview = legacyRate || values.loanRateReview === true;
+  return normalized;
 }
 
 function storedInputs() {
@@ -202,7 +229,9 @@ function storedInputs() {
 }
 
 function setInputs(page, values) {
-  for (const [key, value] of Object.entries(values)) controlFor(page, key).value = value ?? "";
+  for (const { key } of fieldsByPage[page]) {
+    if (Object.hasOwn(values, key)) controlFor(page, key).value = values[key] ?? "";
+  }
 }
 
 const stored = storedInputs();
@@ -231,7 +260,7 @@ for (const button of routeSigns) {
 
 const routeLabels = {
   purchase: "购车净价", purchaseTax: "购车销售税", purchaseFees: "购车杂费", loanDown: "贷款首付",
-  initialCosts: "验车及初期整备",
+  initialCosts: "验车及初期整备", firstRegistration: "首年注册费",
   tradeInCash: "折抵后的现金调整",
   loanPayment: "已付月供", payoff: "剩余贷款本金", resale: "卖车收入", leaseDown: "租赁首付",
   acquisition: "签约费", leasePrepaidTax: "签约时缴纳的租赁税", leasePayment: "含月缴税月租",
@@ -286,16 +315,15 @@ function renderCopyOptions(selected) {
 function renderQuoteCheck(item) {
   const check = byId(`${activePage}-quote-check`);
   if (!check) return;
-  const { dealerTotal, dealerRegistration } = item.inputs;
+  const { dealerTotal, firstRegistration } = item.inputs;
   const { purchaseTotal } = purchaseQuote(item.inputs);
-  const label = "计算器落地价小计";
+  const label = "计算器落地价";
   const subtotal = explained(item, "purchaseSubtotal", label, preciseMoney.format(purchaseTotal));
   let comparison = "";
   if (dealerTotal != null) {
-    const registration = dealerRegistration ?? 0;
-    const difference = (Math.round((dealerTotal - registration) * 100) - Math.round(purchaseTotal * 100)) / 100;
+    const difference = (Math.round(dealerTotal * 100) - Math.round(purchaseTotal * 100)) / 100;
     const gap = explained(item, "quoteDifference", "报价差额", preciseMoney.format(Math.abs(difference)));
-    comparison = registration > dealerTotal ? t("首年注册费不能超过经销商报价总额。")
+    comparison = (firstRegistration ?? 0) > dealerTotal ? t("首年注册费不能超过经销商报价总额。")
       : difference === 0 ? t("两边金额一致。")
       : translate(difference > 0 ? "经销商报价高 {amount}。请核对优惠、税和杂费。" : "经销商报价低 {amount}。请核对优惠、税和杂费。", { amount: gap });
   }
@@ -322,11 +350,19 @@ function calculatePlan(page) {
   return { ...scenario, key: page, method, months, distance, inputs };
 }
 
+function renderLoanRateReview() {
+  const review = byId(`review-${activePage}-loanRate`);
+  if (!review) return;
+  review.hidden = !plans[activePage].loanRateReview;
+  review.querySelector("button").disabled = !controlFor(activePage, "loanRate").validity.valid;
+}
+
 function renderRoute() {
   closeCalculation();
   const item = calculatePlan(activePage);
   renderTradeInSummary(item);
   renderQuoteCheck(item);
+  renderLoanRateReview();
   const { months, distance, method } = item;
   byId("route-scope").innerHTML = `${translate("{count} 个月", { count: months })} · ${explained(item, "distance", "预计总里程", translate("{count} 英里", { count: number.format(distance) }))}`;
   byId("hero-title").textContent = t({ cash: "全款成本", finance: "贷款成本", lease: "租赁成本", used: "二手车成本" }[activePage]);
@@ -355,6 +391,10 @@ function renderRoute() {
     return costRow(item, key, label, value, { stage: routeStop });
   }).join("");
   const resaleNote = routeStop === "end" && method !== "lease" ? `<p class="route-cost-note">${translate("买入到卖出的车辆净成本为 {amount}。", { amount: explained(item, "vehicle", "车辆净成本 / 租金", routeAmount(item.breakdown.vehicle)) })}</p>` : "";
+  const financedRegistration = item.registrationCalculation.financed;
+  const registrationNote = routeStop === "start" && financedRegistration > 0
+    ? `<p class="route-cost-note">${translate("首年注册费 {amount} 已计入贷款本金。", { amount: explained(item, "financedRegistration", "首年注册费计入贷款本金", itemAmount(financedRegistration)) })}</p>`
+    : "";
   const trade = item.tradeIn;
   let tradeDetails = "";
   if (routeStop === "start" && hasTradeIn(trade)) {
@@ -367,7 +407,7 @@ function renderRoute() {
   }
   const notes = item.notes.map((note) => `<p class="route-cost-note">${translateNote(note)}</p>`).join("");
   const phaseTotal = explained(item, "stage", names[routeStop], itemAmount(stopTotal(detail)), { stage: routeStop, labels: routeLabels });
-  byId("route-cost-details").innerHTML = `<div class="route-detail-head"><h3>${translate("{stop}费用明细", { stop: t(names[routeStop]) })}</h3><span>${period} · ${phaseTotal}</span></div>${costs ? `<dl class="route-costs">${costs}</dl>` : `<p class="route-cost-note">${t("这一阶段没有现金支出。")}</p>`}${tradeDetails}${resaleNote}${notes}`;
+  byId("route-cost-details").innerHTML = `<div class="route-detail-head"><h3>${translate("{stop}费用明细", { stop: t(names[routeStop]) })}</h3><span>${period} · ${phaseTotal}</span></div>${costs ? `<dl class="route-costs">${costs}</dl>` : `<p class="route-cost-note">${t("这一阶段没有现金支出。")}</p>`}${tradeDetails}${registrationNote}${resaleNote}${notes}`;
   const opportunity = item.breakdown.opportunity;
   const tradeAccount = hasTradeIn(trade) ? costRow(item, "cashOutlay", "名义现金净支出", item.cashOutlay) + costRow(item, "tradeEquity", "旧车净值调整", trade.equity) : "";
   const nominalLabel = hasTradeIn(trade) ? "名义总成本" : "名义净支出";
@@ -398,7 +438,7 @@ function updateFieldVisibility(page) {
   });
 }
 
-function readAndUpdate() {
+function readAndUpdate(event) {
   updateFieldVisibility(activePage);
   const errors = [];
   for (const field of fieldsByPage[activePage]) {
@@ -411,6 +451,7 @@ function readAndUpdate() {
       control.setAttribute("aria-invalid", "true");
     } else {
       plans[activePage][key] = options ? control.value : control.value === "" ? null : control.valueAsNumber;
+      if (key === "loanRate" && event?.target === control) plans[activePage].loanRateReview = false;
     }
   }
   invalidFields[activePage] = errors;
@@ -472,7 +513,7 @@ function sampleLabels(scenario) {
   const sample = key === "used" ? usedDefaults : defaults;
   const labels = [];
   if (inputs.price === sample.price) labels.push("示例车价");
-  if (method === "finance" && inputs.apr === defaults.apr && scenario.principal > 0) labels.push("示例贷款利率");
+  if (method === "finance" && inputs.loanRate === defaults.loanRate && scenario.principal > 0) labels.push("示例贷款利率");
   return labels;
 }
 
@@ -484,6 +525,7 @@ function renderResults() {
   const next = sorted[1];
   const isTie = Math.abs(best.total - next.total) < 0.5;
   const includesSamples = scenarios.some((scenario) => scenario.available && sampleLabels(scenario).length);
+  const needsRateReview = scenarios.some((scenario) => scenario.method === "finance" && scenario.inputs.loanRateReview);
   byId("scope").innerHTML = `${translate("{count} 个月", { count: months })} · ${explained(best, "distance", "预计总里程", `${number.format(distance)} mi`)} · USD`;
   byId("scenarios").innerHTML = scenarios.map((scenario) => {
     const { key, available, total, upfront, payment, notes } = scenario;
@@ -503,6 +545,7 @@ function renderResults() {
            </dl>`
         : `<p class="unavailable">${translateNote(notes[0])}</p>`}
       ${samples ? `<p class="scenario-sample">${samples}</p>` : ""}
+      ${scenario.method === "finance" && scenario.inputs.loanRateReview ? `<p class="scenario-status">${t("待核对合同利率")}</p>` : ""}
       ${invalidFields[key].length ? `<p class="scenario-status">${t("部分字段暂用上次的有效值。")}</p>` : ""}
       <div class="scenario-footer">
         <a class="scenario-edit" href="#${key}" data-page="${key}" data-analytics-tab="calculator">${translate("编辑{plan}参数", { plan: t(title) })}</a>
@@ -519,7 +562,8 @@ function renderResults() {
   byId("insight").innerHTML = `${checked}<div><p>${qualifier}${isTie
     ? translate("{best}与{next}的全期成本最低，差额不足 $0.50。", comparison)
     : translate("按当前参数，{best}的全期成本最低，比{next}少 {difference}。", comparison)}</p>
-    ${includesSamples ? `<p class="comparison-sample-note">${t("当前排名包含示例报价。可在标有示例的方案里填入实际报价。")}</p>` : ""}</div>`;
+    ${includesSamples ? `<p class="comparison-sample-note">${t("当前排名包含示例报价。可在标有示例的方案里填入实际报价。")}</p>` : ""}
+    ${needsRateReview ? `<p class="comparison-sample-note">${t("旧版保存的贷款利率暂用于估算。请核对合同利率后再确认排名。")}</p>` : ""}</div>`;
   renderChart();
   renderTable();
 }
@@ -654,6 +698,12 @@ darkPreference.addEventListener("change", renderTheme);
 
 form.addEventListener("submit", (event) => event.preventDefault());
 form.addEventListener("input", readAndUpdate);
+form.addEventListener("click", (event) => {
+  if (!event.target.closest("[data-confirm-loan-rate]")) return;
+  if (!controlFor(activePage, "loanRate").validity.valid) return;
+  plans[activePage].loanRateReview = false;
+  readAndUpdate();
+});
 byId("copy-vehicle").addEventListener("click", () => {
   closeCalculation();
   copyStatus.textContent = "";

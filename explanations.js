@@ -32,6 +32,7 @@ window.StickerExplanations = (() => {
     const b = s.breakdown;
     const lease = s.leaseCalculation;
     const trade = s.tradeIn;
+    const registration = s.registrationCalculation;
     const at = (phase, item) => s.timeline[phase][item] ?? 0;
     const stageSum = (phase) => sum(Object.values(s.timeline[phase]));
     const acrossStages = (item) => sum([at("start", item), at("drive", item), at("end", item)]);
@@ -65,12 +66,12 @@ window.StickerExplanations = (() => {
       case "purchase":
         return [`max(0, ${usd(p.price)} − ${usd(p.purchaseRebate)})`, text("购车成交价减购车优惠。", "Agreed purchase price less the purchase rebate, floored at zero.")];
       case "purchaseSubtotal": {
-        const { priceAfterRebate, purchaseTax } = window.AutoLedger.purchaseQuote(p);
-        return [sumMoney([priceAfterRebate, purchaseTax, p.purchaseFees]), text("优惠后车价加销售税和一次性购车杂费。", "Price after rebates plus sales tax and one-time purchase fees.")];
+        const { priceAfterRebate, purchaseTax, firstRegistration } = window.AutoLedger.purchaseQuote(p);
+        return [sumMoney([priceAfterRebate, purchaseTax, p.purchaseFees, firstRegistration]), text("优惠后车价加销售税、一次性购车杂费及单列的首年注册费。", "Price after rebates plus sales tax, one-time purchase fees, and separately entered first-year registration.")];
       }
       case "quoteDifference": {
         const { purchaseTotal } = window.AutoLedger.purchaseQuote(p);
-        return [`|${usd(p.dealerTotal)} − ${usd(p.dealerRegistration)} − ${usd(purchaseTotal)}|`, text("经销商总额扣掉已另计的注册费后，与计算器小计相差的金额。", "Absolute difference between the dealer total after removing registration counted separately and the calculator subtotal.")];
+        return [`|${usd(p.dealerTotal)} − ${usd(purchaseTotal)}|`, text("经销商报价总额与计算器落地价的绝对差额。", "Absolute difference between the dealer quote and the calculator out-the-door price.")];
       }
       case "vehicle":
         return lease
@@ -102,10 +103,18 @@ window.StickerExplanations = (() => {
         return p.engine === "gas"
           ? [`${miles(s.distance)} ÷ ${number(p.mpg)} MPG × ${usd(p.gasPrice)}`, text("总里程除以油耗效率得到用油量，再乘每加仑油价。", "Total miles divided by fuel economy, multiplied by the price per gallon.")]
           : [`${miles(s.distance)} ÷ 100 × ${number(p.kwh)} kWh × ${usd(p.electricPrice)}`, text("每百英里耗电量乘以行驶距离和每千瓦时电价。", "Total hundreds of miles × energy per 100 miles × electricity price per kWh.")];
-      case "registration":
-        return [`(${usd(p.registration)} + ${usd(p.ownershipTax)}) × ${months} ÷ 12`, text("年注册费与年持有税之和，按比较月数折算。", "Annual registration and ownership taxes prorated over the comparison months.")];
+      case "registration": {
+        const recurring = `${usd(p.registration)} × ${registration.renewalMonths} ÷ 12 + ${usd(p.ownershipTax)} × ${months} ÷ 12`;
+        return stage
+          ? [recurring, text("日常阶段计入后续注册费和比较期内的持有税。", "Driving costs include renewal registration and ownership taxes over the comparison period.")]
+          : [`${usd(registration.initialTotal)} + ${recurring}`, text("首年注册费按每辆车计入一次。年注册费只按尚未覆盖的月份估算，持有税按整个比较期估算。", "Initial registration is counted once per vehicle. Annual registration is prorated over uncovered months, and ownership tax over the full comparison period.")];
+      }
+      case "firstRegistration":
+        return [`${usd(p.firstRegistration)} × ${stage === "drive" ? registration.signingCount - 1 : 1}`, text("每辆车收取一次首年注册费，已覆盖首年注册费用。", "The first-year registration charge is paid once per vehicle and covers its first year.")];
+      case "financedRegistration":
+        return [usd(registration.financed), text("按选择将首年注册费计入贷款本金，随月供支付。", "The selected registration charge is added to the loan principal and paid through installments.")];
       case "principal":
-        return [sumMoney([Math.max(0, p.price - p.purchaseRebate), b.tax, b.fees, trade.rolledDebt, -trade.appliedEquity, -at("start", "loanDown")]), text("优惠后车价、税费和并入贷款的旧欠款，减掉折抵净值和现金首付。", "Net price, taxes, fees, and rolled-in debt, less the trade-in credit and cash down payment.")];
+        return [sumMoney([Math.max(0, p.price - p.purchaseRebate), b.tax, b.fees, registration.financed, trade.rolledDebt, -trade.appliedEquity, -at("start", "loanDown")]), text("优惠后车价、税费、选择融资的首年注册费和并入贷款的旧欠款，减掉折抵净值和现金首付。", "Net price, taxes, fees, financed initial registration, and rolled-in debt, less the trade-in credit and cash down payment.")];
       case "payoff":
         return s.method === "finance"
           ? [sumMoney([s.principal, b.interest, -at("drive", "loanPayment")]), text("初始本金加已计利息，减去比较期内已付的月供。", "Original principal plus accrued interest, less payments made by the end of the comparison.")]
@@ -122,9 +131,9 @@ window.StickerExplanations = (() => {
           const monthly = lease.rentCharge === null ? usd(lease.basePayment) : `(${usd(lease.capCost)} − ${usd(lease.residualValue)}) ÷ ${p.leaseTerm} + ${usd(lease.rentCharge)}`;
           return [`${monthly} + ${usd(lease.monthlyTax)}`, text("未税月租加随月租缴纳的税。", "Pre-tax monthly payment plus tax collected with each payment.")];
         }
-        return p.apr === 0
-          ? [`${usd(s.principal)} ÷ ${monthCount(p.loanTerm)}`, text("0% APR 时，贷款本金按月平均分摊。", "At 0% APR, principal is spread evenly over the loan term.")]
-          : [text(`${usd(s.principal)} × 月利率 ÷ [1 − (1 + 月利率)^−${p.loanTerm}]`, `${usd(s.principal)} × monthly rate ÷ [1 − (1 + monthly rate)^−${p.loanTerm}]`), text(`月利率是 APR ${rate(p.apr)} ÷ 12。`, `Monthly rate is APR ${rate(p.apr)} ÷ 12.`)];
+        return s.loanRate === 0
+          ? [`${usd(s.principal)} ÷ ${monthCount(p.loanTerm)}`, text("合同利率为 0% 时，贷款本金按月平均分摊。", "At a 0% contract interest rate, principal is spread evenly over the loan term.")]
+          : [text(`${usd(s.principal)} × 月利率 ÷ [1 − (1 + 月利率)^−${p.loanTerm}]`, `${usd(s.principal)} × monthly rate ÷ [1 − (1 + monthly rate)^−${p.loanTerm}]`), text(`月利率是合同年利率 ${rate(s.loanRate)} ÷ 12。`, `Monthly rate is the contract interest rate ${rate(s.loanRate)} ÷ 12.`)];
       case "loanPayment":
         return [`${usd(s.payment)} × ${Math.min(months, p.loanTerm)}`, text("比较期内已付贷款月供之和，最多计到贷款还清。", "Total scheduled installments through the comparison end or loan payoff, whichever comes first.")];
       case "loanDown":

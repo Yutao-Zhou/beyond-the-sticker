@@ -5,20 +5,20 @@
     price: 38000, resale: 22000, months: 36, miles: 12000,
     capitalRate: 5, purchaseTax: 8.5, purchaseFees: 550, purchaseRebate: 0, initialCosts: 0,
     tradeInValue: 0, tradeInPayoff: 0, tradeInTaxDeduction: 0, tradeInDebt: "cash",
-    down: 6000, apr: 5.49, loanTerm: 60, loanFees: 0,
+    down: 6000, loanRate: 5.49, apr: null, loanTerm: 60, loanFees: 0,
     leaseTerm: 36, leaseMode: "quote", leasePayment: 489, leaseDown: 2500,
     msrp: 40000, residual: 59, moneyFactor: 0.0021,
     acquisition: 695, disposition: 395, leaseTax: 8.5, leaseTaxTiming: "monthly", leaseFixedTax: 0,
     leaseMiles: 12000, overage: 0.25, leaseWear: 0, exitFee: null,
     insurance: 1650, leaseInsurance: null, maintenance: 750, leaseMaintenance: null,
-    registration: 350, ownershipTax: 0, other: 0,
+    registration: 350, firstRegistration: null, registrationPayment: "financed", ownershipTax: 0, other: 0,
     engine: "gas", mpg: 30, gasPrice: 3.8, kwh: 30, electricPrice: 0.19,
   });
 
   const sum = (values) => values.reduce((total, value) => total + value, 0);
 
-  function loanSchedule(principal, apr, term, months) {
-    const rate = apr / 1200;
+  function loanSchedule(principal, annualInterestRate, term, months) {
+    const rate = annualInterestRate / 1200;
     const payment = rate === 0 ? principal / term : (principal * rate) / -Math.expm1(-term * Math.log1p(rate));
     let balance = principal;
     let interest = 0;
@@ -37,8 +37,9 @@
     const priceAfterRebate = Math.max(0, p.price - p.purchaseRebate);
     const taxDeduction = Math.min(p.tradeInTaxDeduction, p.tradeInValue, p.price);
     const purchaseTax = (p.price - taxDeduction) * p.purchaseTax / 100;
-    const purchaseTotal = priceAfterRebate + purchaseTax + p.purchaseFees;
-    return { priceAfterRebate, taxDeduction, purchaseTax, purchaseTotal };
+    const firstRegistration = p.firstRegistration ?? 0;
+    const purchaseTotal = priceAfterRebate + purchaseTax + p.purchaseFees + firstRegistration;
+    return { priceAfterRebate, taxDeduction, purchaseTax, firstRegistration, purchaseTotal };
   }
 
   function calculate(inputs = {}) {
@@ -48,26 +49,30 @@
     const distance = p.miles * months / 12;
     const fuel = p.engine === "gas" ? p.miles / p.mpg * p.gasPrice : p.miles / 100 * p.kwh * p.electricPrice;
     const equity = p.tradeInValue - p.tradeInPayoff;
-    const { priceAfterRebate, taxDeduction, purchaseTax, purchaseTotal } = purchaseQuote(p);
+    const { priceAfterRebate, taxDeduction, purchaseTax, firstRegistration, purchaseTotal } = purchaseQuote(p);
     const tradeIn = {
       value: p.tradeInValue, payoff: p.tradeInPayoff, equity,
       taxSavings: taxDeduction * p.purchaseTax / 100,
     };
-    const financeTotal = purchaseTotal + p.loanFees;
+    const registrationFinanced = p.registrationPayment === "financed" ? firstRegistration : 0;
+    const registrationPaidAtPickup = firstRegistration - registrationFinanced;
+    const financeTotal = purchaseTotal + p.loanFees - registrationPaidAtPickup;
     const appliedEquity = Math.min(Math.max(equity, 0), financeTotal);
     const rolledDebt = p.tradeInDebt === "roll" ? Math.max(-equity, 0) : 0;
     const financeCashAdjustment = appliedEquity - rolledDebt - equity;
     const financingAfterTrade = financeTotal - appliedEquity + rolledDebt;
     const actualDown = Math.min(p.down, financingAfterTrade);
     const principal = financingAfterTrade - actualDown;
-    const loan = loanSchedule(principal, p.apr, p.loanTerm, months);
+    // Older direct callers supplied the contract rate under the key "apr".
+    const loanRate = inputs.loanRate ?? inputs.apr ?? defaults.loanRate;
+    const loan = loanSchedule(principal, loanRate, p.loanTerm, months);
     const discountNotes = p.down > actualDown ? ["现金首付已调低至实际应付金额。"] : [];
     const cashEvents = [
-      { month: 0, phase: "start", items: { purchase: priceAfterRebate, purchaseTax, purchaseFees: p.purchaseFees, initialCosts: p.initialCosts, tradeInCash: -equity } },
+      { month: 0, phase: "start", items: { purchase: priceAfterRebate, purchaseTax, purchaseFees: p.purchaseFees, firstRegistration, initialCosts: p.initialCosts, tradeInCash: -equity } },
       { month: months, phase: "end", items: { resale: -p.resale } },
     ];
     const loanEvents = [
-      { month: 0, phase: "start", items: { loanDown: actualDown, initialCosts: p.initialCosts, tradeInCash: financeCashAdjustment } },
+      { month: 0, phase: "start", items: { loanDown: actualDown, firstRegistration: registrationPaidAtPickup, initialCosts: p.initialCosts, tradeInCash: financeCashAdjustment } },
       ...loan.payments.map((payment, index) => ({ month: index + 1, phase: "drive", items: { loanPayment: payment } })),
       { month: months, phase: "end", items: { payoff: loan.balance, resale: -p.resale } },
     ];
@@ -76,14 +81,27 @@
       const isLease = key === "lease";
       const insurance = isLease ? p.leaseInsurance ?? p.insurance : p.insurance;
       const maintenance = isLease ? p.leaseMaintenance ?? p.maintenance : p.maintenance;
-      const registration = p.registration + p.ownershipTax;
+      const registrationPeriod = isLease ? p.leaseTerm : months;
+      const signingCount = Math.ceil(months / registrationPeriod);
+      const firstYearSpecified = p.firstRegistration != null;
+      const coveredMonths = firstYearSpecified
+        ? (signingCount - 1) * Math.min(12, registrationPeriod) + Math.min(12, months - (signingCount - 1) * registrationPeriod)
+        : 0;
+      const renewalMonths = months - coveredMonths;
+      const initialRegistrationTotal = firstRegistration * signingCount;
+      const registration = initialRegistrationTotal + (p.registration * renewalMonths + p.ownershipTax * months) / 12;
       const breakdown = {
         ...parts, insurance: insurance * months / 12, maintenance: maintenance * months / 12,
-        fuel: fuel * months / 12, registration: registration * months / 12, other: p.other * months / 12,
+        fuel: fuel * months / 12, registration, other: p.other * months / 12,
       };
-      const operatingCosts = { insurance, maintenance, fuel, registration, other: p.other };
+      const operatingCosts = { insurance, maintenance, fuel, other: p.other };
       const monthlyOperating = Object.fromEntries(Object.entries(operatingCosts).map(([item, amount]) => [item, amount / 12]));
-      const operating = Array.from({ length: months }, (_, index) => ({ month: index + 1, phase: "drive", items: monthlyOperating }));
+      const operating = Array.from({ length: months }, (_, index) => ({
+        month: index + 1, phase: "drive", items: {
+          ...monthlyOperating,
+          registration: (p.ownershipTax + (firstYearSpecified && index % registrationPeriod < 12 ? 0 : p.registration)) / 12,
+        },
+      }));
       const timeline = { start: {}, drive: {}, end: {} };
       let cashOutlay = 0;
       // Use the old car's net value at signing to convert the cash flows to economic costs.
@@ -105,7 +123,12 @@
         operations: breakdown.insurance + breakdown.maintenance + breakdown.fuel + breakdown.other + (breakdown.initialCosts ?? 0),
         taxes: breakdown.tax + breakdown.fees + breakdown.registration,
       };
-      return { key, available: true, total, nominal, cashOutlay, monthly: total / months, perMile: distance ? total / distance : null, breakdown, chart, timeline, notes, ...terms };
+      return {
+        key, available: true, total, nominal, cashOutlay, monthly: total / months, perMile: distance ? total / distance : null,
+        breakdown, chart, timeline, notes,
+        registrationCalculation: { signingCount, renewalMonths, initialTotal: initialRegistrationTotal, financed: key === "finance" ? registrationFinanced : 0 },
+        ...terms,
+      };
     }
 
     const vehicle = priceAfterRebate - p.resale;
@@ -113,7 +136,7 @@
       upfront: purchaseTotal + p.initialCosts - equity, payment: null, endValue: p.resale, balance: 0, tradeIn,
     });
     const finance = finish("finance", loanEvents, { vehicle, interest: loan.interest, tax: purchaseTax, fees: p.purchaseFees + p.loanFees, initialCosts: p.initialCosts }, {
-      upfront: actualDown + p.initialCosts + financeCashAdjustment, payment: loan.payment, endValue: p.resale, balance: loan.balance, principal,
+      upfront: actualDown + registrationPaidAtPickup + p.initialCosts + financeCashAdjustment, payment: loan.payment, endValue: p.resale, balance: loan.balance, principal, loanRate,
       tradeIn: { ...tradeIn, appliedEquity, rolledDebt },
     }, discountNotes);
 
@@ -138,14 +161,14 @@
     const monthlyTax = p.leaseTaxTiming === "monthly" ? leaseBase * leaseRate : 0;
     const prepaidTax = p.leaseTaxTiming === "manual" ? p.leaseFixedTax : p.leaseDown * leaseRate +
       (p.leaseTaxTiming === "upfront" ? leaseBase * p.leaseTerm * leaseRate : 0);
-    const signing = p.leaseDown + p.acquisition + prepaidTax;
+    const signing = p.leaseDown + p.acquisition + prepaidTax + firstRegistration;
     const leaseEvents = [];
     let leaseFees = 0;
     for (let cycle = 0; cycle < cycles; cycle++) {
       const start = p.leaseTerm * cycle;
       const used = Math.min(p.leaseTerm, months - start);
       leaseEvents.push({ month: start, phase: start === 0 ? "start" : "drive", items: {
-        leaseDown: p.leaseDown, acquisition: p.acquisition, leasePrepaidTax: prepaidTax, tradeInCash: cycle === 0 ? -equity : 0,
+        leaseDown: p.leaseDown, acquisition: p.acquisition, leasePrepaidTax: prepaidTax, firstRegistration, tradeInCash: cycle === 0 ? -equity : 0,
       } });
       for (let month = start; month < start + used; month++) {
         leaseEvents.push({ month, phase: month === 0 ? "start" : "drive", items: { leasePayment: leaseBase + monthlyTax } });

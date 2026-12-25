@@ -2,6 +2,20 @@
   "version": 1,
   "entries": [
     {
+      "id": "2026-12-24-contract-rate-first-registration",
+      "date": "2026-12-24",
+      "category": "feature",
+      "notify": false,
+      "zh": {
+        "title": "修正贷款利率与首年注册费",
+        "summary": "贷款和二手车贷款使用合同利率计算月供，APR 可另填作为报价参考。购车税费或租赁税费中可单列首年注册费，提车现金、贷款本金、落地价与后续用车费用会按实际支付方式重新计算。"
+      },
+      "en": {
+        "title": "Corrected loan interest and initial registration",
+        "summary": "Finance and used-car loans use the contract interest rate for payments, with APR recorded separately for reference. Enter the dealer's first-year registration in the tax and fee section to reconcile the out-the-door price, pickup cash, loan principal and renewal costs."
+      }
+    },
+    {
       "id": "2026-12-10-single-line-comparison-amounts",
       "date": "2026-12-10",
       "category": "feature",

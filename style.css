@@ -105,6 +105,9 @@ details[open] > summary::after { transform: translateY(2px) rotate(225deg); }
 .unit.prefix { margin: 0 0 0 9px; }
 .unit.prefix + input { padding-left: 5px; }
 .field-hint { font-size: .81rem; color: var(--muted); line-height: 1.5; }
+.rate-review { display: grid; gap: 6px; padding: 7px; border-radius: 7px; background: var(--warning-bg); }
+.rate-review .field-hint { color: var(--warning-ink); }
+.rate-review .secondary-button { font-size: .78rem; padding: 6px 8px; }
 .trade-in-summary, .trade-in-note { grid-column: 1 / -1; }
 .trade-in-summary { padding: 9px 10px; border-radius: 8px; background: var(--raised); color: var(--ink); font-size: .875rem; font-weight: 650; }
 .quote-check { grid-column: 1 / -1; display: grid; gap: 6px; padding: 9px 10px; border-radius: 8px; background: var(--raised); color: var(--muted); font-size: .83rem; line-height: 1.45; }
