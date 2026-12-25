@@ -1,12 +1,29 @@
 <!doctype html>
-<html lang="en">
+<html lang="en" prefix="og: https://ogp.me/ns#">
 <head>
   <meta charset="utf-8">
   <meta http-equiv="Content-Security-Policy" content="script-src 'self' file: https://cloud.umami.is 'sha256-X7GSdc7x5HFVEQenU5KWsX3RGaXmyMwZ1xBug6UmdLs='">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="description" content="比较全款、贷款和租赁的真实用车成本，包含折旧、资金成本、税费、保险、保养和能源费用。" data-i18n-attr="content">
+  <meta name="description" content="Compare cash, financing, leasing and used-car ownership costs. Estimate depreciation, trade-ins, interest, insurance, fuel, registration and taxes." data-i18n-attr="content" data-i18n-source="比较全款、贷款、租赁与二手车的真实用车成本，包含折旧、旧车折抵、资金成本、保险、保养、能源和税费。">
+  <link rel="canonical" href="https://yutaozhou.com/beyond-the-sticker/">
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="Beyond the Sticker">
+  <meta property="og:title" content="Beyond the Sticker · Car Ownership Cost Calculator">
+  <meta property="og:description" content="Compare cash, financing, leasing and used-car ownership costs. Estimate depreciation, trade-ins, interest, insurance, fuel, registration and taxes.">
+  <meta property="og:url" content="https://yutaozhou.com/beyond-the-sticker/">
+  <meta property="og:image" content="https://yutaozhou.com/beyond-the-sticker/golden-hills-day.jpg">
+  <meta property="og:image:type" content="image/jpeg">
+  <meta property="og:image:width" content="1120">
+  <meta property="og:image:height" content="498">
+  <meta property="og:image:alt" content="A winding road through California's golden hills">
+  <meta property="og:locale" content="en_US">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:title" content="Beyond the Sticker · Car Ownership Cost Calculator">
+  <meta name="twitter:description" content="Compare the full cost of cash, financing, leasing and buying used.">
+  <meta name="twitter:image" content="https://yutaozhou.com/beyond-the-sticker/golden-hills-day.jpg">
+  <meta name="twitter:image:alt" content="A winding road through California's golden hills">
   <meta name="theme-color" id="theme-color" content="#f3f7f4">
-  <title>Beyond the Sticker · Vehicle Cost Calculator</title>
+  <title>Beyond the Sticker · Car Ownership Cost Calculator</title>
   <link rel="icon" href="./favicon.svg?v=yz-brand" type="image/svg+xml">
   <script>
     try {
@@ -14,13 +31,14 @@
       if (mode === "light" || mode === "dark") document.documentElement.dataset.theme = mode;
     } catch {}
   </script>
-  <link rel="stylesheet" href="./style.css?v=contract-rate-registration">
+  <link rel="stylesheet" href="./style.css?v=review-and-mobile">
   <link rel="stylesheet" href="./route.css?v=trade-in">
   <script src="./model.js?v=contract-rate-registration" defer></script>
-  <script src="./i18n.js?v=contract-rate-registration" defer></script>
+  <script src="./i18n.js?v=review-and-mobile" defer></script>
   <script src="./explanations.js?v=contract-rate-registration" defer></script>
   <script src="./calculation-help.js?v=1" defer></script>
-  <script src="./app.js?v=contract-rate-registration" defer></script>
+  <script src="./assumptions.js?v=1" defer></script>
+  <script src="./app.js?v=review-and-mobile" defer></script>
   <script src="./privacy.js?v=shared-analytics" defer></script>
   <script type="module" src="./site-notices/widget.js" data-yz-notices="beyond-the-sticker"></script>
 </head>
@@ -53,6 +71,10 @@
       <a href="#compare" data-page="compare" data-analytics-tab="compare" data-i18n="对比">Compare</a>
     </nav>
 
+    <section class="mobile-summary" id="mobile-summary" aria-label="实时费用摘要" data-i18n-attr="aria-label" hidden>
+      <div id="mobile-cost" class="mobile-cost"></div>
+      <button class="mobile-jump" type="button" id="mobile-jump"></button>
+    </section>
     <section class="workspace" id="calculator" aria-label="车辆真实成本计算器" data-i18n-attr="aria-label">
       <section class="settings panel" aria-labelledby="settings-title">
         <div class="settings-top">
@@ -63,6 +85,10 @@
         <div class="settings-actions" id="vehicle-actions">
           <button class="secondary-button" type="button" id="copy-vehicle" aria-haspopup="dialog" data-i18n>复制车辆资料</button>
           <p class="field-hint" id="copy-status" role="status"></p>
+        </div>
+        <div class="example-review" id="example-review">
+          <span id="example-status" role="status"></span>
+          <button class="example-review-button" type="button" id="review-plan" aria-haspopup="dialog" data-i18n>核对</button>
         </div>
         <p class="error" role="status" id="invalid" hidden></p>
         <form id="inputs" novalidate></form>
@@ -77,7 +103,7 @@
           <div class="route-journey">
             <div class="route-overview">
               <p class="route-scope" id="route-scope"></p>
-              <h2 id="hero-title"></h2>
+              <h2 id="hero-title" tabindex="-1"></h2>
               <div class="route-total" id="route-total" aria-live="polite"></div>
             </div>
             <div class="route-canvas" role="group" aria-label="提车到期末的三处费用路标" data-i18n-attr="aria-label">
@@ -103,7 +129,7 @@
       <section class="results" id="comparison" aria-labelledby="results-title" hidden>
         <div class="results-heading">
           <div>
-            <h2 id="results-title" data-i18n>方案对比</h2>
+            <h2 id="results-title" tabindex="-1" data-i18n>方案对比</h2>
           </div>
           <p id="scope" class="scope"></p>
         </div>
@@ -183,6 +209,20 @@
       <div class="copy-buttons">
         <button class="secondary-button" type="button" id="copy-cancel" data-i18n>取消</button>
         <button class="primary-button" type="submit" id="copy-apply" data-i18n>复制到此方案</button>
+      </div>
+    </form>
+  </dialog>
+  <dialog class="vehicle-dialog review-dialog" id="review-dialog" aria-labelledby="review-title">
+    <form id="review-form">
+      <h2 id="review-title" data-i18n>核对示例参数</h2>
+      <p class="field-hint" id="review-plan-name"></p>
+      <p class="field-hint" data-i18n>核对仍在使用的预设值。确认后，这些值将作为你接受的估算条件。</p>
+      <dl class="review-list" id="review-list" tabindex="0" aria-label="示例参数与数值" data-i18n-attr="aria-label"></dl>
+      <p class="review-error" id="review-error" data-i18n hidden>请先修改当前方案的无效输入。</p>
+      <div class="copy-buttons">
+        <button class="secondary-button" type="button" id="review-cancel" data-i18n>取消</button>
+        <button class="secondary-button" type="button" id="review-edit" data-i18n>编辑参数</button>
+        <button class="primary-button" id="review-confirm" type="submit" data-i18n>确认这些参数</button>
       </div>
     </form>
   </dialog>

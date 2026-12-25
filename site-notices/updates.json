@@ -2,6 +2,20 @@
   "version": 1,
   "entries": [
     {
+      "id": "2026-12-24-assumptions-mobile-seo",
+      "date": "2026-12-24",
+      "category": "feature",
+      "notify": false,
+      "zh": {
+        "title": "核对示例参数与手机实时费用",
+        "summary": "每个方案及共同假设会标出仍在使用的示例参数，点击核对查看具体数值并确认。手机端新增实时全期成本、等效月均和明细跳转，网站链接也提供社交分享预览信息。"
+      },
+      "en": {
+        "title": "Review example inputs and see live mobile costs",
+        "summary": "Each plan and Shared assumptions marks example inputs awaiting review. Open Review for the values and confirm them. On mobile, a live summary shows total and equivalent monthly costs with a shortcut to details. Links also include metadata for social previews."
+      }
+    },
+    {
       "id": "2026-12-24-contract-rate-first-registration",
       "date": "2026-12-24",
       "category": "feature",

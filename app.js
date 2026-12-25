@@ -1,6 +1,7 @@
 "use strict";
 
 const { defaults, calculate, purchaseQuote } = window.AutoLedger;
+const { initialExamples, confirmExamples, transferExamples } = window.StickerAssumptions;
 const { isEnglish, t, message: translate, note: translateNote, apply: translatePage } = window.StickerLanguage;
 const { attributes: calculationAttributes, attach: attachCalculation, button: calculationButton, close: closeCalculation } = window.StickerCalculationHelp;
 const storageKey = "beyond-the-sticker.plans.v2";
@@ -19,6 +20,7 @@ const money = new Intl.NumberFormat("en-US", { style: "currency", currency: "USD
 const preciseMoney = new Intl.NumberFormat("en-US", { style: "currency", currency: "USD", minimumFractionDigits: 2, maximumFractionDigits: 2 });
 const axisMoney = new Intl.NumberFormat("en-US", { style: "currency", currency: "USD", notation: "compact", maximumFractionDigits: 1 });
 const number = new Intl.NumberFormat("en-US", { maximumFractionDigits: 1 });
+const inputNumber = new Intl.NumberFormat("en-US", { maximumFractionDigits: 8 });
 const amount = (value) => value == null ? "—" : money.format(Math.abs(value) < 0.5 ? 0 : value);
 const svg = (drawing) => `<svg viewBox="0 0 24 24" aria-hidden="true">${drawing}</svg>`;
 const methods = {
@@ -174,7 +176,7 @@ function fieldMarkup(page, field) {
       <button class="secondary-button" type="button" data-confirm-loan-rate data-i18n>确认合同利率</button>
     </div>` : "";
   return `<div class="field${full ? " full" : ""}" id="field-${id}">
-    <label for="${id}" data-i18n>${label}</label>
+    <div class="field-label"><label for="${id}" data-i18n>${label}</label><span class="example-tag" id="example-${id}" data-i18n hidden>示例</span></div>
     <div class="field-control">${prefix ? '<span class="unit prefix" aria-hidden="true">$</span>' : ""}${control}${unit && !prefix ? `<span class="unit" aria-hidden="true" data-i18n>${unit}</span>` : ""}</div>
     ${hint ? `<span class="field-hint" id="hint-${id}" data-i18n>${hint}</span>` : ""}${review}
   </div>`;
@@ -212,6 +214,7 @@ function normalizeInputs(page, saved = {}) {
     return [key, valid ? value : sample[key] ?? null];
   }));
   if (hasLoan) normalized.loanRateReview = legacyRate || values.loanRateReview === true;
+  normalized.exampleFields = initialExamples(fieldsByPage[page], sample, normalized, values);
   return normalized;
 }
 
@@ -241,6 +244,8 @@ const copySource = byId("copy-source");
 const copyOptions = byId("copy-options");
 const copyApply = byId("copy-apply");
 const copyStatus = byId("copy-status");
+const reviewDialog = byId("review-dialog");
+let reviewPage = null;
 const selectedCopyGroups = () => [...copyOptions.querySelectorAll("input:checked")].map(({ value }) => value);
 const hashPage = () => window.location.hash.slice(1);
 let activePage = isPage(hashPage()) ? hashPage() : defaultPage;
@@ -278,6 +283,67 @@ const itemAmount = (cost) => routeAmount(cost, Math.abs(cost - Math.round(cost))
 const hasTradeIn = (tradeIn) => Boolean(tradeIn?.value || tradeIn?.payoff);
 const explained = (item, key, label, display, options) => calculationButton(item, key, t(label), display, options);
 const costRow = (item, key, label, value, options) => `<div><dt>${t(label)}</dt><dd>${explained(item, key, label, itemAmount(value), options)}</dd></div>`;
+
+function pendingExamples(page) {
+  return fieldsByPage[page].filter(({ key }) => plans[page].exampleFields.includes(key) && !controlFor(page, key).disabled);
+}
+
+function exampleCountLabel(count) {
+  return count === 1 ? t("1 项示例参数") : translate("{count} 项示例参数", { count });
+}
+
+function renderExampleReview() {
+  const pending = new Set(pendingExamples(activePage).map(({ key }) => key));
+  for (const { key, hint } of fieldsByPage[activePage]) {
+    const control = controlFor(activePage, key);
+    const tag = byId(`example-${control.id}`);
+    tag.hidden = !pending.has(key);
+    const description = [...(hint ? [`hint-${control.id}`] : []), ...(pending.has(key) ? [tag.id] : [])].join(" ");
+    if (description) control.setAttribute("aria-describedby", description);
+    else control.removeAttribute("aria-describedby");
+  }
+  const status = byId("example-status");
+  const label = pending.size ? exampleCountLabel(pending.size) : t("示例参数已核对");
+  if (status.textContent !== label) status.textContent = label;
+  status.classList.toggle("has-examples", pending.size > 0);
+  const button = byId("review-plan");
+  button.hidden = !pending.size;
+  button.dataset.reviewPage = activePage;
+}
+
+function exampleValue(page, field) {
+  const value = plans[page][field.key];
+  if (field.options) return t(field.options[value]);
+  if (field.unit === "$") return itemAmount(value);
+  return [inputNumber.format(value), field.unit ? t(field.unit) : ""].filter(Boolean).join(" ");
+}
+
+function openExampleReview(page) {
+  const pending = pendingExamples(page);
+  if (!pending.length) return;
+  closeCalculation();
+  reviewPage = page;
+  byId("review-plan-name").textContent = t(pageNames[page]);
+  byId("review-list").innerHTML = pending.map((field) =>
+    `<div><dt>${t(field.label)}</dt><dd>${exampleValue(page, field)}</dd></div>`).join("");
+  const hasInvalid = invalidFields[page].length > 0;
+  byId("review-error").hidden = !hasInvalid;
+  byId("review-confirm").disabled = hasInvalid;
+  reviewDialog.showModal();
+}
+
+function renderMobileSummary(item, title) {
+  const summary = byId("mobile-summary");
+  summary.hidden = false;
+  const displayAmount = (value) => amount(value).length > 10 ? axisMoney.format(value) : amount(value);
+  byId("mobile-cost").innerHTML = item.available
+    ? `<div><span>${title}</span><strong>${explained(item, "total", "全期真实成本", displayAmount(item.total))}</strong></div>
+       <div><span>${t("等效月均")}</span><strong>${explained(item, "monthly", "等效月均", displayAmount(item.monthly))}</strong></div>`
+    : `<div class="mobile-unavailable"><span>${title}</span><strong>${t("待补充参数")}</strong></div>`;
+  const jump = byId("mobile-jump");
+  jump.textContent = t(activePage === "compare" ? "查看对比" : "查看明细");
+  jump.setAttribute("aria-controls", activePage === "compare" ? "comparison" : "sticker-cost-route");
+}
 
 function copyGroups() {
   const source = plans[copySource.value];
@@ -360,6 +426,7 @@ function renderLoanRateReview() {
 function renderRoute() {
   closeCalculation();
   const item = calculatePlan(activePage);
+  renderMobileSummary(item, t("全期成本"));
   renderTradeInSummary(item);
   renderQuoteCheck(item);
   renderLoanRateReview();
@@ -438,6 +505,16 @@ function updateFieldVisibility(page) {
   });
 }
 
+function savePlans() {
+  try {
+    localStorage.setItem(storageKey, JSON.stringify(plans));
+    storageStatus = "参数保存在此浏览器";
+  } catch {
+    storageStatus = "参数仅在当前页面有效";
+  }
+  byId("storage-status").textContent = t(storageStatus);
+}
+
 function readAndUpdate(event) {
   updateFieldVisibility(activePage);
   const errors = [];
@@ -451,22 +528,20 @@ function readAndUpdate(event) {
       control.setAttribute("aria-invalid", "true");
     } else {
       plans[activePage][key] = options ? control.value : control.value === "" ? null : control.valueAsNumber;
-      if (key === "loanRate" && event?.target === control) plans[activePage].loanRateReview = false;
+      if (event?.target === control) {
+        plans[activePage].exampleFields = confirmExamples(plans[activePage].exampleFields, [key]);
+        if (key === "loanRate") plans[activePage].loanRateReview = false;
+      }
     }
   }
   invalidFields[activePage] = errors;
-  try {
-    localStorage.setItem(storageKey, JSON.stringify(plans));
-    storageStatus = "参数保存在此浏览器";
-  } catch {
-    storageStatus = "参数仅在当前页面有效";
-  }
-  byId("storage-status").textContent = t(storageStatus);
+  savePlans();
   renderValidation();
   renderEstimate();
 }
 
 function renderEstimate() {
+  renderExampleReview();
   if (activePage !== "compare") {
     renderRoute();
     return;
@@ -498,23 +573,11 @@ function renderPage() {
 function showPage(page) {
   if (activePage === page) return;
   if (copyDialog.open) copyDialog.close();
+  if (reviewDialog.open) reviewDialog.close();
   copyStatus.textContent = "";
   activePage = page;
   routeStop = "drive";
   renderPage();
-}
-
-function sampleLabels(scenario) {
-  const { key, method, inputs } = scenario;
-  if (method === "lease") {
-    if (inputs.leaseMode === "quote") return inputs.leasePayment === defaults.leasePayment ? ["示例月租"] : [];
-    return inputs.residual === defaults.residual && inputs.moneyFactor === defaults.moneyFactor ? ["示例残值与 Money Factor"] : [];
-  }
-  const sample = key === "used" ? usedDefaults : defaults;
-  const labels = [];
-  if (inputs.price === sample.price) labels.push("示例车价");
-  if (method === "finance" && inputs.loanRate === defaults.loanRate && scenario.principal > 0) labels.push("示例贷款利率");
-  return labels;
 }
 
 function renderResults() {
@@ -524,8 +587,10 @@ function renderResults() {
   const best = sorted[0];
   const next = sorted[1];
   const isTie = Math.abs(best.total - next.total) < 0.5;
-  const includesSamples = scenarios.some((scenario) => scenario.available && sampleLabels(scenario).length);
+  const includesSamples = pendingExamples("compare").length > 0 || scenarios.some((scenario) => scenario.available && pendingExamples(scenario.key).length);
   const needsRateReview = scenarios.some((scenario) => scenario.method === "finance" && scenario.inputs.loanRateReview);
+  const provisional = includesSamples || needsRateReview || invalidFields.compare.length > 0 || sorted.some(({ key }) => invalidFields[key].length);
+  renderMobileSummary(best, isTie ? t("最低估算") : translate("最低估算 · {plan}", { plan: t(methods[best.key].title) }));
   byId("scope").innerHTML = `${translate("{count} 个月", { count: months })} · ${explained(best, "distance", "预计总里程", `${number.format(distance)} mi`)} · USD`;
   byId("scenarios").innerHTML = scenarios.map((scenario) => {
     const { key, available, total, upfront, payment, notes } = scenario;
@@ -533,7 +598,7 @@ function renderResults() {
     const { icon } = methods[scenario.method];
     const paymentType = key === "used" ? t(methods[scenario.method].title) : isEnglish() ? "" : english;
     const paymentLabel = scenario.method === "lease" ? "实际月租" : "实际月供";
-    const samples = sampleLabels(scenario).map(t).join(" · ");
+    const sampleCount = pendingExamples(key).length;
     const winner = !isTie && best.key === key;
     return `<article class="scenario ${key}${winner ? " best" : ""}">
       <div class="scenario-heading"><span class="scenario-icon">${icon}</span><div class="scenario-name"><h3>${t(title)}</h3>${paymentType ? `<span class="scenario-code">${paymentType}</span>` : ""}</div></div>
@@ -544,12 +609,12 @@ function renderResults() {
              <div><dt>${t(paymentLabel)}</dt><dd>${payment === null ? t("无") : explained(scenario, "payment", paymentLabel, preciseMoney.format(payment))}</dd></div>
            </dl>`
         : `<p class="unavailable">${translateNote(notes[0])}</p>`}
-      ${samples ? `<p class="scenario-sample">${samples}</p>` : ""}
+      <div class="scenario-sample">${sampleCount ? `<button class="example-review-button" type="button" data-review-page="${key}" aria-haspopup="dialog">${exampleCountLabel(sampleCount)} · ${t("核对")}</button>` : t("示例参数已核对")}</div>
       ${scenario.method === "finance" && scenario.inputs.loanRateReview ? `<p class="scenario-status">${t("待核对合同利率")}</p>` : ""}
       ${invalidFields[key].length ? `<p class="scenario-status">${t("部分字段暂用上次的有效值。")}</p>` : ""}
       <div class="scenario-footer">
         <a class="scenario-edit" href="#${key}" data-page="${key}" data-analytics-tab="calculator">${translate("编辑{plan}参数", { plan: t(title) })}</a>
-        ${winner ? `<span class="winner-label">${t("成本最低")}</span>` : ""}
+        ${winner ? `<span class="winner-label">${t(provisional ? "估算最低" : "成本最低")}</span>` : ""}
       </div>
     </article>`;
   }).join("");
@@ -562,7 +627,7 @@ function renderResults() {
   byId("insight").innerHTML = `${checked}<div><p>${qualifier}${isTie
     ? translate("{best}与{next}的全期成本最低，差额不足 $0.50。", comparison)
     : translate("按当前参数，{best}的全期成本最低，比{next}少 {difference}。", comparison)}</p>
-    ${includesSamples ? `<p class="comparison-sample-note">${t("当前排名包含示例报价。可在标有示例的方案里填入实际报价。")}</p>` : ""}
+    ${includesSamples ? `<p class="comparison-sample-note">${t("当前排名包含尚未核对的示例参数。点击各方案或共同假设的核对按钮可查看具体数值。")}</p>` : ""}
     ${needsRateReview ? `<p class="comparison-sample-note">${t("旧版保存的贷款利率暂用于估算。请核对合同利率后再确认排名。")}</p>` : ""}</div>`;
   renderChart();
   renderTable();
@@ -702,6 +767,7 @@ form.addEventListener("click", (event) => {
   if (!event.target.closest("[data-confirm-loan-rate]")) return;
   if (!controlFor(activePage, "loanRate").validity.valid) return;
   plans[activePage].loanRateReview = false;
+  plans[activePage].exampleFields = confirmExamples(plans[activePage].exampleFields, ["loanRate"]);
   readAndUpdate();
 });
 byId("copy-vehicle").addEventListener("click", () => {
@@ -724,11 +790,51 @@ byId("copy-form").addEventListener("submit", (event) => {
   const source = plans[copySource.value];
   const patch = Object.fromEntries(selected.flatMap((key) => groups[key].keys).map((key) => [key, source[key]]));
   setInputs(activePage, patch);
+  plans[activePage].exampleFields = transferExamples(plans[activePage].exampleFields, source.exampleFields, Object.keys(patch));
   // Keep copied values when a control is hidden or disabled.
   Object.assign(plans[activePage], patch);
   copyDialog.close();
   readAndUpdate();
   copyStatus.textContent = translate("已从{plan}复制所选资料。", { plan: t(methods[copySource.value].title) });
+});
+document.addEventListener("click", (event) => {
+  const button = event.target.closest("[data-review-page]");
+  if (button) openExampleReview(button.dataset.reviewPage);
+});
+byId("review-cancel").addEventListener("click", () => reviewDialog.close());
+byId("review-edit").addEventListener("click", () => {
+  const page = reviewPage;
+  const fields = pendingExamples(page);
+  const firstField = invalidFields[page][0] ?? fields[0];
+  reviewDialog.close();
+  if (activePage !== page) {
+    history.pushState(null, "", `#${page}`);
+    showPage(page);
+  }
+  for (const { key } of [...fields, ...invalidFields[page]]) {
+    const section = controlFor(page, key).closest("details");
+    if (section) section.open = true;
+  }
+  const control = controlFor(page, firstField.key);
+  control.focus({ preventScroll: true });
+  control.scrollIntoView({ block: "center" });
+});
+byId("review-form").addEventListener("submit", (event) => {
+  event.preventDefault();
+  const page = reviewPage;
+  if (invalidFields[page].length) return;
+  plans[page].exampleFields = confirmExamples(plans[page].exampleFields, pendingExamples(page).map(({ key }) => key));
+  reviewDialog.close();
+  savePlans();
+  renderEstimate();
+  if (activePage === "compare" && page !== "compare") {
+    byId("scenarios").querySelector(`a[data-page="${page}"]`).focus({ preventScroll: true });
+  } else pageTitle.focus({ preventScroll: true });
+});
+byId("mobile-jump").addEventListener("click", () => {
+  const heading = byId(activePage === "compare" ? "results-title" : "hero-title");
+  heading.focus({ preventScroll: true });
+  byId(activePage === "compare" ? "comparison" : "sticker-cost-route").scrollIntoView({ block: "start" });
 });
 resetButton.addEventListener("click", () => {
   copyStatus.textContent = "";
