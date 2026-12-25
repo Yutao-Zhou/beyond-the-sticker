@@ -2,6 +2,20 @@
   "version": 1,
   "entries": [
     {
+      "id": "2026-12-25-lease-buyout",
+      "date": "2026-12-25",
+      "category": "feature",
+      "notify": false,
+      "zh": {
+        "title": "租赁支持到期买断",
+        "summary": "在租赁参数选择到期买断，可填写合同买断价、税费、全款或贷款，以及买断后保险保养和期末车辆估值。对比页会显示买断时现金、适用月供及全期成本。"
+      },
+      "en": {
+        "title": "Lease-end buyout available",
+        "summary": "Choose Lease-end buyout in Lease terms. Enter the purchase-option price, taxes, fees, cash or financing, post-buyout running costs and final vehicle value. Compare shows the cash due at buyout, any loan payment, and total ownership cost."
+      }
+    },
+    {
       "id": "2026-12-24-assumptions-mobile-seo",
       "date": "2026-12-24",
       "category": "feature",

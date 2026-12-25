@@ -52,3 +52,21 @@ test("fuel explanations use the current powertrain and mileage", () => {
   assert.equal(explain(electric, "fuel")[0], "12,000 mi ÷ 100 × 29 kWh × $0.2");
   assert.equal(explain(gas, "fuel")[0], "8,000 mi ÷ 40 MPG × $4");
 });
+
+test("buyout explanations distinguish the leasing and ownership periods and new loan", () => {
+  const [, , lease] = scenarios({
+    months: 60, leaseTerm: 36, leaseEndAction: "buyout", leaseDown: 1000, leasePayment: 400,
+    buyoutPrice: 20000, buyoutResale: 15000, buyoutTaxRate: 8, buyoutFees: 300,
+    buyoutMethod: "finance", buyoutDown: 4000, buyoutLoanRate: 6, buyoutLoanTerm: 36, buyoutLoanFees: 300,
+    insurance: 1200, buyoutInsurance: 1800,
+  });
+  assert.equal(explain(lease, "vehicle")[0], "1 × $1,000 + 36 × ($400 − $0) + $20,000 − $15,000");
+  assert.match(explain(lease, "leasePayment", { stage: "drive" })[0], /× 35$/);
+  assert.equal(explain(lease, "buyoutTax")[0], "$20,000 × 8%");
+  assert.equal(explain(lease, "buyoutTotal")[0], "$20,000 + $1,600 + $300 + $300");
+  assert.equal(explain(lease, "buyoutPrincipal")[0], "$20,000 + $1,600 + $300 + $300 − $4,000");
+  assert.match(explain(lease, "buyoutPayment")[1], /contract interest rate 6%/);
+  assert.match(explain(lease, "buyoutLoanPayment", { stage: "drive" })[0], /× 24$/);
+  assert.equal(explain(lease, "insurance")[0], "$1,200 × 36 ÷ 12 + $1,800 × 24 ÷ 12");
+  assert.equal(explain(lease, "resale")[0], "$15,000");
+});

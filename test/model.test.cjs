@@ -247,3 +247,92 @@ test("lease renewals belong on the road and early termination belongs at the end
   near(lease.timeline.end.earlyExit, 400);
   assert.equal(lease.timeline.end.disposition, undefined);
 });
+
+const buyoutTerms = {
+  ...noRunningCosts, months: 60, leaseTerm: 36, capitalRate: 0, leaseDown: 1000, acquisition: 600,
+  leasePayment: 400, leaseTax: 10, leaseEndAction: "buyout", buyoutPrice: 20000,
+  buyoutResale: 15000, buyoutTaxRate: 8, buyoutFees: 300, miles: 15000, gasPrice: 0,
+  disposition: 999, leaseWear: 500,
+};
+
+test("cash buyout completes one lease, pays at maturity, and credits final vehicle value", () => {
+  const lease = calculate(buyoutTerms).scenarios[2];
+  near(lease.upfront, 2140);
+  near(lease.payment, 440);
+  near(lease.leaseCalculation.months, 36);
+  near(lease.leaseCalculation.cycles, 1);
+  near(lease.timeline.drive.leasePayment, 35 * 440);
+  near(lease.timeline.drive.buyoutPrice, 20000);
+  near(lease.timeline.drive.buyoutTax, 1600);
+  near(lease.timeline.drive.buyoutFees, 300);
+  near(lease.buyoutCalculation.cashDue, 21900);
+  near(lease.timeline.end.resale, -15000);
+  near(lease.endValue, 15000);
+  near(lease.balance, 0);
+  near(lease.breakdown.vehicle, 20400);
+  near(lease.breakdown.tax, 3140);
+  near(lease.breakdown.fees, 900);
+  near(lease.total, 24440);
+  for (const phase of Object.values(lease.timeline)) {
+    for (const key of ["disposition", "mileageCharge", "wear", "earlyExit"]) assert.equal(phase[key], undefined);
+  }
+});
+
+test("financed buyout starts a new loan at maturity and settles remaining principal at the comparison end", () => {
+  const lease = calculate({ ...buyoutTerms, buyoutMethod: "finance", buyoutDown: 4000,
+    buyoutLoanRate: 0, buyoutLoanTerm: 36, buyoutLoanFees: 300 }).scenarios[2];
+  near(lease.upfront, 2140);
+  near(lease.buyoutCalculation.cashDue, 4000);
+  near(lease.buyoutCalculation.principal, 18200);
+  near(lease.buyoutCalculation.payment, 18200 / 36);
+  near(lease.timeline.drive.buyoutDown, 4000);
+  near(lease.timeline.drive.buyoutLoanPayment, 18200 / 36 * 24);
+  near(lease.timeline.end.payoff, 18200 / 3);
+  near(lease.balance, 18200 / 3);
+  near(lease.breakdown.interest, 0);
+  near(lease.total, 24740);
+  const interest = calculate({ ...buyoutTerms, buyoutMethod: "finance", buyoutDown: 4000,
+    buyoutLoanRate: 6, buyoutLoanTerm: 36, buyoutLoanFees: 300 }).scenarios[2];
+  assert.ok(interest.breakdown.interest > 0);
+  near(interest.total - lease.total, interest.breakdown.interest);
+  near(interest.balance, interest.buyoutCalculation.principal + interest.breakdown.interest - interest.timeline.drive.buyoutLoanPayment);
+});
+
+test("buyout cash is compounded from the lease-end date", () => {
+  const lease = calculate({ ...noRunningCosts, months: 60, leaseTerm: 36, capitalRate: 10,
+    leaseDown: 0, acquisition: 0, leasePayment: 0, leaseTax: 0, leaseEndAction: "buyout",
+    buyoutPrice: 10000, buyoutTaxRate: 0, buyoutFees: 0, buyoutResale: 7000 }).scenarios[2];
+  near(lease.nominal, 3000);
+  near(lease.total, 5100);
+  near(lease.breakdown.opportunity, 2100);
+});
+
+test("buyout uses the same vehicle and splits post-purchase running costs", () => {
+  const lease = calculate({ ...buyoutTerms, firstRegistration: 600, registration: 300, ownershipTax: 120,
+    insurance: 1200, buyoutInsurance: 1800, maintenance: 300, buyoutMaintenance: 900 }).scenarios[2];
+  near(lease.registrationCalculation.signingCount, 1);
+  near(lease.timeline.start.firstRegistration, 600);
+  assert.equal(lease.timeline.drive.firstRegistration, undefined);
+  near(lease.breakdown.registration, 2400);
+  near(lease.breakdown.insurance, 7200);
+  near(lease.breakdown.maintenance, 2700);
+  near(Object.values(lease.chart).reduce((sum, value) => sum + value, 0), lease.total);
+  near(Object.values(lease.timeline).flatMap(Object.values).reduce((sum, value) => sum + value, 0), lease.cashOutlay);
+});
+
+test("buyout validates a complete first lease, supports residual price fallback, and handles maturity exactly", () => {
+  assert.equal(calculate({ ...buyoutTerms, months: 24 }).scenarios[2].available, false);
+  assert.equal(calculate({ ...buyoutTerms, buyoutPrice: null }).scenarios[2].available, false);
+  assert.equal(calculate({ ...buyoutTerms, buyoutResale: null }).scenarios[2].available, false);
+  const lease = calculate({ ...buyoutTerms, months: 36, leaseMode: "estimate", buyoutPrice: null,
+    buyoutTaxAmount: 500 }).scenarios[2];
+  near(lease.buyoutCalculation.price, 23600);
+  near(lease.buyoutCalculation.tax, 500);
+  near(lease.buyoutCalculation.ownershipMonths, 0);
+  near(lease.timeline.end.buyoutPrice, 23600);
+  near(lease.timeline.end.resale, -15000);
+  const loan = calculate({ ...buyoutTerms, months: 36, buyoutMethod: "finance", buyoutDown: 4000 }).scenarios[2];
+  near(loan.timeline.end.buyoutDown, 4000);
+  near(loan.timeline.end.payoff, 17900);
+  assert.equal(loan.timeline.drive.buyoutLoanPayment, undefined);
+});

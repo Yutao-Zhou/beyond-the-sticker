@@ -126,16 +126,31 @@ const groups = {
       dollar("msrp", "厂家建议零售价", { when: ["leaseMode", "estimate"] }),
       numeric("residual", "合约残值率", "%", 0, 100, { when: ["leaseMode", "estimate"] }),
       numeric("moneyFactor", "Money Factor", "", 0, 0.1, { full: true, when: ["leaseMode", "estimate"], hint: "估算用成交价减租赁首付计算调整后资本化成本。" }),
+      select("leaseEndAction", "租约到期方式", { return: "还车或按相同条件续租", buyout: "到期买断" }, { full: true }),
     ] },
+    { title: "到期买断", open: true, buyoutSummary: true, when: ["leaseEndAction", "buyout"], fields: [
+      dollar("buyoutPrice", "合同买断价", { full: true, optional: true, hint: "填未税购买选择权价格。使用残值估算月租时，留空可沿用合同残值。" }),
+      dollar("buyoutResale", "比较期末车辆估值", { full: true, optional: true, hint: "填写整个比较期结束时的预计市场价值，即使计划继续持有车辆。" }),
+      dollar("buyoutTaxAmount", "买断实际税额", { full: true, optional: true, hint: "已知买断报价税额时直接填写。" }),
+      numeric("buyoutTaxRate", "买断销售税率", "%", 0, 100, { when: (get) => !Number.isFinite(get("buyoutTaxAmount").valueAsNumber) }),
+      dollar("buyoutFees", "买断及过户费用", { hint: "含购车选择权手续费和适用合同费用。年度续期注册费在日常费用中填写。" }),
+      select("buyoutMethod", "买断付款方式", { cash: "全款", finance: "贷款" }, { full: true }),
+      dollar("buyoutDown", "买断贷款现金首付", { when: ["buyoutMethod", "finance"] }),
+      numeric("buyoutLoanRate", "买断合同利率", "%", 0, 100, { when: ["buyoutMethod", "finance"] }),
+      numeric("buyoutLoanTerm", "买断贷款期", "月", 1, 120, { whole: true, when: ["buyoutMethod", "finance"] }),
+      dollar("buyoutLoanFees", "买断贷款手续费", { when: ["buyoutMethod", "finance"], hint: "计入买断贷款本金。" }),
+      dollar("buyoutInsurance", "买断后年保险", { full: true, optional: true, hint: "留空沿用租赁期间的年保险费用。" }),
+      dollar("buyoutMaintenance", "买断后年保养与维修", { full: true, optional: true, hint: "留空沿用租赁期间的年保养维修费用。" }),
+    ], note: "买断发生在第一份租约到期时，比较期至少达到租期。买断方案按实际合同填写适用费用。" },
     tradeInSettings([], "旧车只在首份租约签约时结算。租赁首付填合同上的总首付，含用于降低月租的旧车净值。"),
     { title: "租赁税费", fields: [
-      dollar("acquisition", "签约费"), dollar("disposition", "退车费"),
+      dollar("acquisition", "签约费"), dollar("disposition", "退车费", { when: ["leaseEndAction", "return"] }),
       select("leaseTaxTiming", "租赁计税方式", { monthly: "月租按月计税", upfront: "签约时预缴月租税", manual: "填写整份租约税额" }, { full: true }),
       numeric("leaseTax", "租赁销售税率", "%", 0, 100, { full: true, when: ["leaseTaxTiming", ["monthly", "upfront"]], hint: "租赁首付的税在签约时支付。" }),
       dollar("leaseFixedTax", "单份租约总税额", { full: true, when: ["leaseTaxTiming", "manual"], hint: "以报价为准，计入签约支出。" }),
       firstRegistrationField,
     ] },
-    { title: "里程限制与还车", fields: [
+    { title: "里程限制与还车", when: ["leaseEndAction", "return"], fields: [
       numeric("leaseMiles", "每年包含里程", "mi", 0, 200000, { whole: true }), dollar("overage", "超里程费 / mi"),
       dollar("leaseWear", "退车磨损预估"),
       dollar("exitFee", "提前解约结清额", { full: true, optional: true, hint: "仅用于比较期在租约中途结束的情况。输入 0 表示无结清额。" }),
@@ -182,11 +197,12 @@ function fieldMarkup(page, field) {
   </div>`;
 }
 
-form.innerHTML = Object.entries(groups).map(([page, sections]) => `<div data-settings-page="${page}" hidden>${sections.map(({ title, open, fields, tradeIn, note, when, quoteCheck }, index) => {
+form.innerHTML = Object.entries(groups).map(([page, sections]) => `<div data-settings-page="${page}" hidden>${sections.map(({ title, open, fields, tradeIn, note, when, quoteCheck, buyoutSummary }, index) => {
   const summary = tradeIn ? `<p class="trade-in-summary" id="${page}-trade-in-summary" role="status" hidden></p>` : "";
   const check = quoteCheck ? `<div class="quote-check" id="${page}-quote-check" role="status"></div>` : "";
+  const buyout = buyoutSummary ? '<div class="quote-check" id="lease-buyout-summary" role="status"></div>' : "";
   const description = note ? `<p class="field-hint trade-in-note" data-i18n>${note}</p>` : "";
-  const grid = `<div class="field-grid">${quoteCheck ? description : ""}${fields.map((field) => fieldMarkup(page, field)).join("")}${summary}${check}${quoteCheck ? "" : description}</div>`;
+  const grid = `<div class="field-grid">${quoteCheck || buyoutSummary ? description : ""}${buyout}${fields.map((field) => fieldMarkup(page, field)).join("")}${summary}${check}${quoteCheck || buyoutSummary ? "" : description}</div>`;
   const id = when ? ` id="config-${page}-${index}"` : "";
   return title ? `<details class="config"${id}${open ? " open" : ""}><summary data-i18n>${title}</summary>${grid}</details>` : grid;
 }).join("")}</div>`).join("");
@@ -269,6 +285,8 @@ const routeLabels = {
   tradeInCash: "折抵后的现金调整",
   loanPayment: "已付月供", payoff: "剩余贷款本金", resale: "卖车收入", leaseDown: "租赁首付",
   acquisition: "签约费", leasePrepaidTax: "签约时缴纳的租赁税", leasePayment: "含月缴税月租",
+  buyoutPrice: "合同买断价", buyoutTax: "买断税费", buyoutFees: "买断及过户费用",
+  buyoutDown: "买断贷款现金首付", buyoutLoanPayment: "已付买断贷款月供",
   disposition: "退车费", mileageCharge: "超里程费", wear: "退车磨损费", earlyExit: "提前解约结清额",
   insurance: "保险", maintenance: "保养与维修", fuel: "燃油或电费", registration: "注册费与持有税", other: "其他用车费用",
 };
@@ -423,6 +441,22 @@ function renderLoanRateReview() {
   review.querySelector("button").disabled = !controlFor(activePage, "loanRate").validity.valid;
 }
 
+function renderBuyoutSummary(item) {
+  if (item.method !== "lease" || item.inputs.leaseEndAction !== "buyout") return;
+  const summary = byId("lease-buyout-summary");
+  if (!item.available) {
+    summary.textContent = translateNote(item.notes[0]);
+    return;
+  }
+  const buyout = item.buyoutCalculation;
+  const cash = explained(item, "buyoutCash", "买断时现金", preciseMoney.format(buyout.cashDue));
+  const payment = buyout.payment === null ? "" :
+    `<p>${t("买断贷款月供")} <strong>${explained(item, "buyoutPayment", "买断贷款月供", preciseMoney.format(buyout.payment))}</strong></p>`;
+  summary.innerHTML = `<p>${translate("第 {month} 月买断", { month: buyout.month })}</p>
+    <p>${t("买断总额")} <strong>${explained(item, "buyoutTotal", "买断总额", preciseMoney.format(buyout.total))}</strong></p>
+    <p>${t("买断时现金")} <strong>${cash}</strong></p>${payment}`;
+}
+
 function renderRoute() {
   closeCalculation();
   const item = calculatePlan(activePage);
@@ -430,15 +464,23 @@ function renderRoute() {
   renderTradeInSummary(item);
   renderQuoteCheck(item);
   renderLoanRateReview();
+  renderBuyoutSummary(item);
   const { months, distance, method } = item;
   byId("route-scope").innerHTML = `${translate("{count} 个月", { count: months })} · ${explained(item, "distance", "预计总里程", translate("{count} 英里", { count: number.format(distance) }))}`;
-  byId("hero-title").textContent = t({ cash: "全款成本", finance: "贷款成本", lease: "租赁成本", used: "二手车成本" }[activePage]);
+  byId("hero-title").textContent = t(activePage === "lease" && item.inputs.leaseEndAction === "buyout"
+    ? "租赁及买断成本"
+    : { cash: "全款成本", finance: "贷款成本", lease: "租赁成本", used: "二手车成本" }[activePage]);
   route.classList.toggle("is-unavailable", !item.available);
   if (!item.available) {
     byId("route-total").innerHTML = `<p class="route-warning">${translateNote(item.notes[0])}</p>`;
     return;
   }
   const names = { ...routeNames[method] };
+  const buyout = item.buyoutCalculation;
+  if (buyout) {
+    if (buyout.month < months) names.drive = "租赁与买断";
+    names.end = buyout.month === months ? "买断及期末估值" : buyout.method === "finance" ? "卖车结清" : "卖车";
+  }
   if (item.endsEarly) names.end = "提前解约";
   for (const sign of routeSigns) {
     const key = sign.dataset.routeStop;
@@ -458,6 +500,17 @@ function renderRoute() {
     return costRow(item, key, label, value, { stage: routeStop });
   }).join("");
   const resaleNote = routeStop === "end" && method !== "lease" ? `<p class="route-cost-note">${translate("买入到卖出的车辆净成本为 {amount}。", { amount: explained(item, "vehicle", "车辆净成本 / 租金", routeAmount(item.breakdown.vehicle)) })}</p>` : "";
+  let buyoutNote = "";
+  if (buyout && routeStop === (buyout.month === months ? "end" : "drive")) {
+    const details = translate("第 {month} 月买断，届时支付现金 {amount}。", {
+      month: buyout.month, amount: explained(item, "buyoutCash", "买断时现金", itemAmount(buyout.cashDue)),
+    });
+    const financing = buyout.payment === null ? "" : `<p class="route-cost-note">${translate("买断贷款本金 {principal}，月供 {payment}。", {
+      principal: explained(item, "buyoutPrincipal", "买断贷款本金", itemAmount(buyout.principal)),
+      payment: explained(item, "buyoutPayment", "买断贷款月供", itemAmount(buyout.payment)),
+    })}</p>`;
+    buyoutNote = `<p class="route-cost-note">${details}</p>${financing}`;
+  }
   const financedRegistration = item.registrationCalculation.financed;
   const registrationNote = routeStop === "start" && financedRegistration > 0
     ? `<p class="route-cost-note">${translate("首年注册费 {amount} 已计入贷款本金。", { amount: explained(item, "financedRegistration", "首年注册费计入贷款本金", itemAmount(financedRegistration)) })}</p>`
@@ -474,7 +527,7 @@ function renderRoute() {
   }
   const notes = item.notes.map((note) => `<p class="route-cost-note">${translateNote(note)}</p>`).join("");
   const phaseTotal = explained(item, "stage", names[routeStop], itemAmount(stopTotal(detail)), { stage: routeStop, labels: routeLabels });
-  byId("route-cost-details").innerHTML = `<div class="route-detail-head"><h3>${translate("{stop}费用明细", { stop: t(names[routeStop]) })}</h3><span>${period} · ${phaseTotal}</span></div>${costs ? `<dl class="route-costs">${costs}</dl>` : `<p class="route-cost-note">${t("这一阶段没有现金支出。")}</p>`}${tradeDetails}${registrationNote}${resaleNote}${notes}`;
+  byId("route-cost-details").innerHTML = `<div class="route-detail-head"><h3>${translate("{stop}费用明细", { stop: t(names[routeStop]) })}</h3><span>${period} · ${phaseTotal}</span></div>${costs ? `<dl class="route-costs">${costs}</dl>` : `<p class="route-cost-note">${t("这一阶段没有现金支出。")}</p>`}${tradeDetails}${registrationNote}${buyoutNote}${resaleNote}${notes}`;
   const opportunity = item.breakdown.opportunity;
   const tradeAccount = hasTradeIn(trade) ? costRow(item, "cashOutlay", "名义现金净支出", item.cashOutlay) + costRow(item, "tradeEquity", "旧车净值调整", trade.equity) : "";
   const nominalLabel = hasTradeIn(trade) ? "名义总成本" : "名义净支出";
@@ -596,8 +649,13 @@ function renderResults() {
     const { key, available, total, upfront, payment, notes } = scenario;
     const { title, english } = methods[key];
     const { icon } = methods[scenario.method];
-    const paymentType = key === "used" ? t(methods[scenario.method].title) : isEnglish() ? "" : english;
+    const paymentType = key === "used" ? t(methods[scenario.method].title)
+      : key === "lease" && scenario.inputs.leaseEndAction === "buyout" ? t("到期买断")
+      : isEnglish() ? "" : english;
     const paymentLabel = scenario.method === "lease" ? "实际月租" : "实际月供";
+    const buyout = scenario.buyoutCalculation;
+    const buyoutMetrics = buyout ? `<div><dt>${translate("第 {month} 月买断现金", { month: buyout.month })}</dt><dd>${explained(scenario, "buyoutCash", "买断时现金", preciseMoney.format(buyout.cashDue))}</dd></div>
+      ${buyout.payment === null ? "" : `<div><dt>${t("买断贷款月供")}</dt><dd>${explained(scenario, "buyoutPayment", "买断贷款月供", preciseMoney.format(buyout.payment))}</dd></div>`}` : "";
     const sampleCount = pendingExamples(key).length;
     const winner = !isTie && best.key === key;
     return `<article class="scenario ${key}${winner ? " best" : ""}">
@@ -607,6 +665,7 @@ function renderResults() {
              <div class="main-figure"><dt>${t("全期成本")}</dt><dd>${explained(scenario, "total", "全期真实成本", amount(total))}</dd></div>
              <div><dt>${t("提车净现金")}</dt><dd>${explained(scenario, "upfront", "提车净现金", preciseMoney.format(upfront), { labels: routeLabels })}</dd></div>
              <div><dt>${t(paymentLabel)}</dt><dd>${payment === null ? t("无") : explained(scenario, "payment", paymentLabel, preciseMoney.format(payment))}</dd></div>
+             ${buyoutMetrics}
            </dl>`
         : `<p class="unavailable">${translateNote(notes[0])}</p>`}
       <div class="scenario-sample">${sampleCount ? `<button class="example-review-button" type="button" data-review-page="${key}" aria-haspopup="dialog">${exampleCountLabel(sampleCount)} · ${t("核对")}</button>` : t("示例参数已核对")}</div>
@@ -675,6 +734,15 @@ function renderTable() {
     ["rolledDebt", "并入新贷款的旧车欠款", (s) => s.tradeIn.rolledDebt],
     ["principal", "本次贷款本金", (s) => s.principal],
   ] : [];
+  const buyoutDetails = scenarios.some((scenario) => scenario.buyoutCalculation) ? [
+    ["buyoutPrice", "合同买断价", (s) => s.buyoutCalculation?.price, "group-start"],
+    ["buyoutTax", "买断税费", (s) => s.buyoutCalculation?.tax],
+    ["buyoutFees", "买断及过户费用", (s) => s.buyoutCalculation?.fees],
+    ["buyoutLoanFees", "买断贷款手续费", (s) => s.buyoutCalculation?.method === "finance" ? s.buyoutCalculation.loanFees : null],
+    ["buyoutCash", "买断时现金", (s) => s.buyoutCalculation?.cashDue],
+    ["buyoutPrincipal", "买断贷款本金", (s) => s.buyoutCalculation?.method === "finance" ? s.buyoutCalculation.principal : null],
+    ["buyoutPayment", "买断贷款月供", (s) => s.buyoutCalculation?.payment],
+  ] : [];
   const detailRows = [
     ["vehicle", "车辆净成本 / 租金", (s) => s.breakdown.vehicle],
     ["interest", "贷款利息 / 租赁融资费", (s) => s.breakdown.interest],
@@ -696,6 +764,7 @@ function renderTable() {
     ["payment", "合约月供 / 含月缴税月租", (s) => s.payment],
     ["resale", "期末卖车收入", (s) => s.endValue],
     ["payoff", "期末剩余贷款本金", (s) => s.balance],
+    ...buyoutDetails,
     ...tradeDetails,
   ];
   const table = byId("details");
